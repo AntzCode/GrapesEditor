@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { adminLogin, articleIdFromUrl, newArticle, save, sql, withEditor } from './helpers';
+import { adminLogin, articleIdFromUrl, cacheDir, clearCache, newArticle, save, setCaching, setPageCache, sql, withEditor } from './helpers';
 
 /**
  * Spike S7 (docs/13): Trellis output under Joomla caching. A cache hit skips onContentPrepare, so the
@@ -10,30 +10,6 @@ import { adminLogin, articleIdFromUrl, newArticle, save, sql, withEditor } from 
 test.describe.configure({ mode: 'serial' });
 
 const run = Date.now().toString(36);
-const labDir = process.env.LAB_DIR ?? resolve(import.meta.dirname, '../../../joomla54-lab');
-const configFile = resolve(labDir, 'public/configuration.php');
-// Since Joomla 4 the site cache is JPATH_CACHE = administrator/cache too.
-const cacheDir = resolve(labDir, 'public/administrator/cache');
-
-/** Edits configuration.php, then waits out opcache.revalidate_freq (2 s in the lab) so PHP sees it. */
-async function setCaching(level: 0 | 1 | 2): Promise<void> {
-  chmodSync(configFile, 0o644);
-  writeFileSync(configFile, readFileSync(configFile, 'utf8').replace(/public \$caching = \d;/, `public $caching = ${level};`));
-  chmodSync(configFile, 0o444);
-  await new Promise((r) => setTimeout(r, 3000));
-}
-
-/** Only the groups this spike creates; the rest (autoloader, media version) stays. */
-function clearCache(): void {
-  for (const group of ['com_content', 'page', 'com_modules', 'com_plugins', 'mod_custom']) {
-    rmSync(resolve(cacheDir, group), { recursive: true, force: true });
-  }
-}
-
-function setPageCache(enabled: boolean): void {
-  sql(`UPDATE jos_extensions SET enabled = ${enabled ? 1 : 0} WHERE type = 'plugin' AND folder = 'system' AND element = 'cache'`);
-}
-
 let articleId = 0;
 let moduleId = '';
 let scope = '';

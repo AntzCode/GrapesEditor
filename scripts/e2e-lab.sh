@@ -13,4 +13,8 @@ export LAB_DIR="$lab"
 export TRELLIS_ADMIN_USER="${line%% / *}"
 export TRELLIS_ADMIN_PASSWORD="${line#* / }"
 
+# Mailpit's web API, wherever lpcp bound the lab's private ports (empty when the lab has no Mailpit).
+mailpit="$(cd "$lab" && docker compose port mailpit 8025 2>/dev/null || true)"
+export MAILPIT_URL="${mailpit:+http://$mailpit}"
+
 exec npx playwright test "$@"

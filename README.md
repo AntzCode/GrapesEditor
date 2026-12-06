@@ -41,20 +41,22 @@ another folder.
 |---|---|
 | `npm run build` | Bundle the editor (`editor/src`) into `extensions/plg_editors_trellis/media` |
 | `npm test` | Unit tests (Vitest) |
+| `npm run test:php` | PHP unit tests for the pure services (plain asserts, in a `php:8.3-cli` container) |
 | `npm run typecheck` | TypeScript check |
 | `npm run package` | Build, then zip everything into `dist/pkg_trellis-<version>.zip` |
 | `npm run deploy:lab` | Package and install into the lab site with Joomla's CLI |
-| `npm run e2e` | Playwright tests against the lab site (credentials come from the lab's `CREDENTIALS.md`) |
+| `npm run e2e` | Playwright tests against the lab site (credentials come from the lab's `CREDENTIALS.md`; form emails are read from the lab's Mailpit) |
 
 Layout:
 
 ```
 editor/src/            GrapesJS integration (TypeScript), built by Vite
 extensions/
-  com_trellis/         component: document storage service, admin dashboard
+  com_trellis/         component: document storage, forms (render, submit, store, email), admin dashboard
   plg_editors_trellis/ editor provider (the builder in editor fields)
   plg_content_trellis/ saves documents with content, adds their CSS on the site
   pkg_trellis/         package manifest and installer script
 spikes/                throwaway scripts behind the spike reports in docs/spikes
 tests/e2e/             Playwright tests
+tests/php/             PHP unit tests (no PHPUnit dependency)
 ```

@@ -15,6 +15,9 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
 use Trellis\Component\Trellis\Administrator\Service\CssSanitiser;
 use Trellis\Component\Trellis\Administrator\Service\DocumentStore;
+use Trellis\Component\Trellis\Administrator\Service\FormRenderer;
+use Trellis\Component\Trellis\Administrator\Service\FormRepository;
+use Trellis\Component\Trellis\Administrator\Service\FormSigner;
 use Trellis\Component\Trellis\Administrator\Service\ModuleLoader;
 
 \defined('_JEXEC') or die;
@@ -163,6 +166,53 @@ final class Trellis extends CMSPlugin implements SubscriberInterface
     }
 
     /**
+     * Replace form placeholders (<div class="trellis-form" data-trellis-form="ID"></div>) with the rendered
+     * form. Only for HTML pages, and never while Smart Search indexes content. The output is the same for
+     * every visitor (no errors, values or messages), because content output is cached (S7).
+     */
+    private function expandForms(string $text, string $context, int $itemId): string
+    {
+        if (!str_contains($text, 'data-trellis-form') || str_starts_with($context, 'com_finder')) {
+            return $text;
+        }
+
+        $doc = $this->getApplication()->getDocument();
+
+        if (!$doc || $doc->getType() !== 'html') {
+            return $text;
+        }
+
+        $app        = $this->getApplication();
+        $levels     = $app->getIdentity()?->getAuthorisedViewLevels() ?? [1];
+        $language   = $app->getLanguage()->getTag();
+        $repository = FormRepository::create();
+        $seen       = [];
+
+        return preg_replace_callback(
+            '#(<div\b[^>]*\bdata-trellis-form="(\d+)"[^>]*>)\s*</div>#',
+            function (array $m) use ($repository, $levels, $language, $context, $itemId, &$seen): string {
+                $formId = (int) $m[2];
+                $form   = $repository->findAvailable($formId, $levels, $language);
+
+                if (!$form) {
+                    return $m[1] . '</div>';
+                }
+
+                $seen[$formId] = ($seen[$formId] ?? 0) + 1;
+                $instance      = FormSigner::instanceKey($formId, $context, $itemId, $seen[$formId]);
+
+                if ($form['css'] !== '' && !isset($this->attached['form:' . $formId])) {
+                    $this->attached['form:' . $formId] = true;
+                    $this->getApplication()->getDocument()->getWebAssetManager()->addInlineStyle($form['css']);
+                }
+
+                return $m[1] . FormRenderer::render($form, $instance, ['context' => $context, 'item' => $itemId]) . '</div>';
+            },
+            $text
+        ) ?? $text;
+    }
+
+    /**
      * Move a document to a new UUID: rewrite the item's stored text and the CSS scope to match.
      *
      * @param  array{uuid: string, project: string, css: string}  $doc
@@ -201,6 +251,7 @@ final class Trellis extends CMSPlugin implements SubscriberInterface
 
         if ($this->getApplication()->isClient('site')) {
             $item->text = $this->expandPlaceholders($item->text);
+            $item->text = $this->expandForms($item->text, (string) $event->getContext(), (int) ($item->id ?? 0));
         }
 
         $uuids = array_filter(

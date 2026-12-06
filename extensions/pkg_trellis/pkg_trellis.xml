@@ -2,7 +2,7 @@
 <extension type="package" method="upgrade">
 	<name>pkg_trellis</name>
 	<packagename>trellis</packagename>
-	<version>0.1.0</version>
+	<version>0.2.0</version>
 	<creationDate>2026-12</creationDate>
 	<author>Trellis contributors</author>
 	<copyright>(C) 2026 Trellis contributors</copyright>

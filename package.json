@@ -1,7 +1,7 @@
 {
   "name": "trellis",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GrapesJS-based page and form builder for Joomla (prototype)",
   "license": "GPL-2.0-or-later",
   "type": "module",
@@ -12,7 +12,8 @@
     "test": "vitest run",
     "package": "npm run build && ./scripts/build-package.sh",
     "deploy:lab": "npm run package && ./scripts/deploy-lab.sh",
-    "e2e": "./scripts/e2e-lab.sh"
+    "e2e": "./scripts/e2e-lab.sh",
+    "test:php": "docker run --rm -v \"$PWD\":/w -w /w php:8.3-cli php tests/php/run.php"
   },
   "dependencies": {
     "grapesjs": "0.23.9"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension type="plugin" group="content" method="upgrade">
 	<name>plg_content_trellis</name>
-	<version>0.1.0</version>
+	<version>0.2.0</version>
 	<creationDate>2026-12</creationDate>
 	<author>Trellis contributors</author>
 	<copyright>(C) 2026 Trellis contributors</copyright>
