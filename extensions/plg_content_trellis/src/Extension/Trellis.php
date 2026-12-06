@@ -15,6 +15,7 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\SubscriberInterface;
 use Trellis\Component\Trellis\Administrator\Service\CssSanitiser;
 use Trellis\Component\Trellis\Administrator\Service\DocumentStore;
+use Trellis\Component\Trellis\Administrator\Service\ModuleLoader;
 
 \defined('_JEXEC') or die;
 
@@ -129,6 +130,39 @@ final class Trellis extends CMSPlugin implements SubscriberInterface
     }
 
     /**
+     * Render module and position placeholders (docs/06, "Placeholder format"). Placeholders are always empty
+     * elements, so a simple pattern finds them; the opening tag is kept so document styles still apply.
+     */
+    private function expandPlaceholders(string $text): string
+    {
+        if (!str_contains($text, 'data-trellis-module') && !str_contains($text, 'data-trellis-position')) {
+            return $text;
+        }
+
+        $loader   = ModuleLoader::create();
+        $levels   = $this->getApplication()->getIdentity()?->getAuthorisedViewLevels() ?? [1];
+        $language = ModuleLoader::currentLanguage();
+
+        return preg_replace_callback(
+            '#(<div\b[^>]*\bdata-trellis-(module|position)="([^"]*)"[^>]*>)\s*</div>#',
+            function (array $m) use ($loader, $levels, $language): string {
+                $attrs  = $m[1];
+                $chrome = preg_match('/\bdata-trellis-chrome="([a-zA-Z0-9_-]*)"/', $attrs, $c) ? $c[1] : 'none';
+
+                if ($m[2] === 'position') {
+                    $html = $loader->renderPosition(preg_replace('/[^a-zA-Z0-9_-]/', '', $m[3]), $chrome);
+                } else {
+                    $title = preg_match('/\bdata-trellis-showtitle="(show|hide|inherit)"/', $attrs, $t) ? $t[1] : 'inherit';
+                    $html  = $loader->render((int) $m[3], $chrome, $title, $levels, $language);
+                }
+
+                return $attrs . $html . '</div>';
+            },
+            $text
+        ) ?? $text;
+    }
+
+    /**
      * Move a document to a new UUID: rewrite the item's stored text and the CSS scope to match.
      *
      * @param  array{uuid: string, project: string, css: string}  $doc
@@ -163,6 +197,10 @@ final class Trellis extends CMSPlugin implements SubscriberInterface
 
         if (!isset($item->text) || !\is_string($item->text) || !str_contains($item->text, 'data-trellis-')) {
             return;
+        }
+
+        if ($this->getApplication()->isClient('site')) {
+            $item->text = $this->expandPlaceholders($item->text);
         }
 
         $uuids = array_filter(

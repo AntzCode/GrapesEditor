@@ -4,6 +4,8 @@ import type { Component, Editor } from 'grapesjs';
 import { JoomlaEditor, JoomlaEditorDecorator } from 'editor-api';
 import { createEditor, exportCss, exportHtml, loadContent, unwrapHtml, type TrellisOptions } from './editor';
 import { newUuid, READMORE_PATTERN } from './document';
+import { JoomlaApi, type ModulesData } from './joomla-api';
+import { addModuleBlocks, registerModuleTypes } from './modules';
 
 const SYNC_DELAY = 250;
 
@@ -42,10 +44,21 @@ class TrellisEditorElement extends HTMLElement {
     }
 
     this.uuid = !opts.uuid || opts.fork ? newUuid() : opts.uuid;
+    const api = new JoomlaApi(opts);
+    const modules: Promise<ModulesData> = api.modules().catch((e) => {
+      console.warn('[trellis] module list unavailable:', e);
+      return { modules: [], positions: [], chromes: ['none'] };
+    });
+
     this.editor = createEditor(mount, opts);
     this.editor.Commands.add('trellis:fullscreen', () => this.toggleFullscreen());
 
-    this.editor.onReady(() => {
+    this.editor.onReady(async () => {
+      // Module types must exist before the content is parsed, so placeholders become module components.
+      const data = await modules;
+      registerModuleTypes(this.editor!, data, api);
+      addModuleBlocks(this.editor!, data);
+
       loadContent(this.editor!, opts, html);
       this.editor!.UndoManager.clear();
 

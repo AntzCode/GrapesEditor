@@ -25,6 +25,10 @@
 		</schemas>
 	</update>
 
+	<files folder="site">
+		<folder>src</folder>
+	</files>
+
 	<administration>
 		<menu>COM_TRELLIS</menu>
 		<files folder="administrator">

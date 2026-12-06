@@ -30,3 +30,14 @@ trellis-editor .gjs-pn-btn.fa {
   font-family: "Font Awesome 6 Free", FontAwesome, sans-serif;
   font-weight: 900;
 }
+
+.trellis-block__meta {
+  display: block;
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+
+/* GrapesJS fills block icons; ours are outline drawings. */
+trellis-editor .gjs-block svg {
+  fill: none;
+}

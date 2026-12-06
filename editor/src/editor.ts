@@ -12,6 +12,9 @@ export interface TrellisOptions {
   siteRoot: string;
   canvasStyles: string[];
   version: string;
+  language: string;
+  token: string;
+  endpoints: { modules: string; sign: string; preview: string };
 }
 
 /** CSS that only exists inside the canvas, to make editor-only markers visible. */
@@ -23,6 +26,10 @@ hr#system-readmore::after { content: "Read more"; position: absolute; top: -0.8e
   background: #fff; color: #c00; font: 12px/1.6 system-ui, sans-serif; padding: 0 .5em; }
 .t-col:empty, .t-container:empty, .t-section:empty { min-height: 4rem; outline: 1px dashed #bbb; }
 .t-spacer { outline: 1px dashed #ddd; }
+.trellis-module, .trellis-position { position: relative; min-height: 3rem; outline: 1px dashed #7a5af8; outline-offset: 2px; }
+.trellis-preview { pointer-events: none; }
+.trellis-preview__label { display: block; font: 11px/1.8 system-ui, sans-serif; color: #5b3fd6; background: #f1edff; padding: 0 .5em; }
+.trellis-preview__note { display: block; font: italic 12px/1.6 system-ui, sans-serif; color: #666; padding: .5em; }
 `;
 
 export function createEditor(mount: HTMLElement, opts: TrellisOptions): Editor {

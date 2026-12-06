@@ -12,6 +12,7 @@ use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Editor\AbstractEditorProvider;
 use Joomla\CMS\Editor\Editor;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Session\Session;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseInterface;
 use Joomla\CMS\Factory;
@@ -83,6 +84,13 @@ final class TrellisEditorProvider extends AbstractEditorProvider
                 'siteRoot'     => Uri::root(),
                 'canvasStyles' => $this->canvasStyles(),
                 'version'      => self::VERSION,
+                'language'     => $this->itemLanguage(),
+                'token'        => Session::getFormToken(),
+                'endpoints'    => [
+                    'modules' => 'index.php?option=com_trellis&task=builder.modules&format=json',
+                    'sign'    => 'index.php?option=com_trellis&task=builder.sign&format=json',
+                    'preview' => Uri::root() . 'index.php?option=com_trellis&task=preview.render&format=json',
+                ],
             ],
         ], true);
 
@@ -156,6 +164,14 @@ final class TrellisEditorProvider extends AbstractEditorProvider
         $state['fork'] = $itemId > 0 && (int) $doc->item_id > 0 && (int) $doc->item_id !== $itemId;
 
         return $state;
+    }
+
+    /** Language of the item being edited, for module previews ("*" for all). */
+    private function itemLanguage(): string
+    {
+        $data = $this->application->getUserState('com_content.edit.article.data', []);
+
+        return \is_array($data) && !empty($data['language']) ? (string) $data['language'] : '*';
     }
 
     private function currentItemId(): int
