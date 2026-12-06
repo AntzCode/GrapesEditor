@@ -1,8 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function adminLogin(page: Page): Promise<void> {
-  const user = process.env.TRELLIS_ADMIN_USER;
-  const password = process.env.TRELLIS_ADMIN_PASSWORD;
+/** Log in to the administrator: as the Super User, or as one of the lab's per-group test accounts. */
+export async function adminLogin(page: Page, account?: string): Promise<void> {
+  const user = account ?? process.env.TRELLIS_ADMIN_USER;
+  const password = account ? process.env.TRELLIS_TEST_PASSWORD : process.env.TRELLIS_ADMIN_PASSWORD;
   if (!user || !password) {
     throw new Error('Set TRELLIS_ADMIN_USER and TRELLIS_ADMIN_PASSWORD');
   }
@@ -36,10 +37,14 @@ export function sql(query: string): string[][] {
     ['compose', 'exec', '-T', 'db', 'mysql', '-uapp', '-papp', 'app', '-N', '-B', '-e', query],
     { cwd: labDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
   );
+  // No rows print nothing; a row holding one empty value prints a bare newline.
+  if (out === '') {
+    return [];
+  }
   const body = out.replace(/\n$/, '');
   // Batch mode escapes \\, \n, \t and \0 inside values; undo that per field.
   const unescape = (field: string) => field.replace(/\\([\\nt0])/g, (_, c) => ({ n: '\n', t: '\t', '0': '\0' })[c as 'n'] ?? c);
-  return body === '' ? [] : body.split('\n').map((line) => line.split('\t').map(unescape));
+  return body.split('\n').map((line) => line.split('\t').map(unescape));
 }
 
 /** Run a script in the builder page against the GrapesJS editor instance. */

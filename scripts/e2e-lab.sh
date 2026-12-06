@@ -12,6 +12,8 @@ line="$(sed -n 's/^- Super User: //p' "$creds")"
 export LAB_DIR="$lab"
 export TRELLIS_ADMIN_USER="${line%% / *}"
 export TRELLIS_ADMIN_PASSWORD="${line#* / }"
+# The shared password of the per-group test accounts (author, editor, ...), for filtered-user tests.
+export TRELLIS_TEST_PASSWORD="$(sed -n 's/^- Test accounts.*password[: ]*\([^ ):]*\).*/\1/p' "$creds" | sed 's/^`//; s/`$//')"
 
 # Mailpit's web API, wherever lpcp bound the lab's private ports (empty when the lab has no Mailpit).
 mailpit="$(cd "$lab" && docker compose port mailpit 8025 2>/dev/null || true)"
