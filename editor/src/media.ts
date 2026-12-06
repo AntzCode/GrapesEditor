@@ -70,17 +70,7 @@ export function registerMedia(editor: Editor, opts: TrellisOptions): void {
   const api = new MediaApi(opts);
   let browser: MediaBrowser | null = null;
 
-  // Relative paths ("images/x.jpg") resolve against the site root inside the canvas.
-  const ensureBase = (doc?: Document | null) => {
-    if (doc?.head && !doc.head.querySelector('base[data-trellis]')) {
-      const base = doc.createElement('base');
-      base.href = opts.siteRoot;
-      base.dataset.trellis = '';
-      doc.head.prepend(base);
-    }
-  };
-  editor.on('canvas:frame:load', ({ window: win }: { window: Window }) => ensureBase(win.document));
-  editor.onReady(() => ensureBase(editor.Canvas.getDocument()));
+  // The canvas <base href> for site-relative paths is set in createEditor (canvas.frameContent).
 
   editor.AssetManager.getConfig().custom = {
     open(props: { select: (asset: unknown, complete?: boolean) => void; close: () => void; options?: { target?: Component } }) {

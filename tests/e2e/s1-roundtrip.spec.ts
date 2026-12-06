@@ -188,3 +188,14 @@ test('blog view: two documents on one page each get their own scoped CSS', async
   await expect(page.locator('.trellis-doc h2', { hasText: `Blog rgb(200, 0, 0) ${run}` })).toHaveCSS('color', 'rgb(200, 0, 0)');
   await expect(page.locator('.trellis-doc h2', { hasText: `Blog rgb(0, 120, 0) ${run}` })).toHaveCSS('color', 'rgb(0, 120, 0)');
 });
+
+test('fullscreen: the builder saves with its own button and comes back fullscreen', async ({ page }) => {
+  await newArticle(page, `S1 fullscreen ${run}`);
+  await page.locator('trellis-editor').evaluate((el: any) => el.toggleFullscreen());
+  await buildSimplePage(page);
+  await Promise.all([page.waitForNavigation(), page.locator('.gjs-pn-trellis-actions .trellis-action', { hasText: /^Save$/ }).click()]);
+  expect(articleIdFromUrl(page)).toBeGreaterThan(0);
+  await waitForBuilder(page);
+  await expect(page.locator('trellis-editor')).toHaveClass(/trellis-editor--fullscreen/);
+  await page.locator('trellis-editor').evaluate((el: any) => el.toggleFullscreen());
+});

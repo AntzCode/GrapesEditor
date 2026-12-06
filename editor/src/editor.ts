@@ -54,6 +54,15 @@ export function createEditor(mount: HTMLElement, opts: TrellisOptions): Editor {
     assetManager: { assets: [], upload: false },
   });
 
+  // Stored media paths are site-relative ("images/x.jpg"). The canvas needs a <base> for the site root
+  // before the body renders, or images fail to load and GrapesJS swaps in its placeholder. GrapesJS
+  // rebuilds the head on frame load, so the base is added once the head is rendered.
+  editor.on('canvas:frame:load:head', ({ window: win }: { window: Window }) => {
+    const base = win.document.createElement('base');
+    base.href = opts.siteRoot;
+    win.document.head.prepend(base);
+  });
+
   registerBlocks(editor);
   addPanels(editor);
   styleWithClasses(editor);
@@ -163,6 +172,15 @@ function addPanels(editor: Editor): void {
     { id: 'redo', command: () => editor.UndoManager.redo(), className: 'fa fa-repeat', attributes: { title: 'Redo' }, togglable: false },
     { id: 'trellis-fullscreen', command: 'trellis:fullscreen', className: 'fa fa-expand', attributes: { title: 'Full screen' }, togglable: false },
   ]);
+
+  pn.addPanel({
+    id: 'trellis-actions',
+    el: undefined,
+    buttons: [
+      { id: 'trellis-save', command: 'trellis:save', label: 'Save', className: 'trellis-action', attributes: { title: 'Save' }, togglable: false },
+      { id: 'trellis-save-close', command: 'trellis:save-close', label: 'Save & Close', className: 'trellis-action', attributes: { title: 'Save & Close' }, togglable: false },
+    ],
+  });
 
   // The default "fullscreen" uses the browser API; ours covers the admin page but keeps the toolbar usable.
   pn.removeButton('options', 'fullscreen');

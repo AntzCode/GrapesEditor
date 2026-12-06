@@ -56,6 +56,10 @@ class TrellisEditorElement extends HTMLElement {
     registerLinks(this.editor, opts.token);
     registerMedia(this.editor, opts);
     this.editor.Commands.add('trellis:fullscreen', () => this.toggleFullscreen());
+    // Fullscreen hides Joomla's toolbar, so the builder offers Save and Save & Close itself. They press
+    // the real toolbar buttons, keeping Joomla's validation and task names.
+    this.editor.Commands.add('trellis:save', () => this.pressToolbar('.apply'));
+    this.editor.Commands.add('trellis:save-close', () => this.pressToolbar('.save'));
 
     this.editor.onReady(async () => {
       // Module types must exist before the content is parsed, so placeholders become module components.
@@ -71,6 +75,9 @@ class TrellisEditorElement extends HTMLElement {
       }
 
       this.sync();
+      if (sessionStorage.getItem('trellis:fullscreen') === '1') {
+        this.toggleFullscreen();
+      }
       this.editor!.on('update', () => this.scheduleSync());
       this.editor!.on('component:selected', () => JoomlaEditor.setActive(id));
     });
@@ -152,9 +159,17 @@ class TrellisEditorElement extends HTMLElement {
   }
 
   toggleFullscreen(): void {
-    this.classList.toggle('trellis-editor--fullscreen');
-    document.documentElement.classList.toggle('trellis-noscroll', this.classList.contains('trellis-editor--fullscreen'));
+    const on = this.classList.toggle('trellis-editor--fullscreen');
+    document.documentElement.classList.toggle('trellis-noscroll', on);
+    // Saving reloads the page; come back in the same mode.
+    sessionStorage.setItem('trellis:fullscreen', on ? '1' : '0');
     this.editor?.refresh();
+  }
+
+  private pressToolbar(taskSuffix: string): void {
+    this.sync();
+    const button = document.querySelector<HTMLButtonElement>(`joomla-toolbar-button[task$="${taskSuffix}"] button`);
+    button?.click();
   }
 
   notice(message: string): void {

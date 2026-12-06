@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
-import { adminLogin, articleIdFromUrl, newArticle, save, sql, withEditor } from './helpers';
+import { adminLogin, articleIdFromUrl, newArticle, save, sql, waitForBuilder, withEditor } from './helpers';
 
 /**
  * Spike S4 (docs/13): the media picker on com_media's API: browse, upload, insert with a site-relative
@@ -81,6 +81,13 @@ test('pick and upload through com_media; relative src with size; shows in canvas
   const id = articleIdFromUrl(page);
   const [[text]] = sql(`SELECT introtext FROM jos_content WHERE id = ${id}`);
   expect(text).toContain(`src="images/${name}"`);
+
+  // Reopened in the builder, the stored relative src still displays (no placeholder).
+  await waitForBuilder(page);
+  const reloaded = await page.frameLocator('.gjs-frame').locator('img').evaluate((img: HTMLImageElement) =>
+    img.complete ? img.naturalWidth : new Promise((r) => img.addEventListener('load', () => r(img.naturalWidth))),
+  );
+  expect(reloaded).toBe(64);
 
   await page.goto(`/index.php?option=com_content&view=article&id=${id}`);
   const siteWidth = await page.locator('.trellis-doc img').evaluate((img: HTMLImageElement) =>

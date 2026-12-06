@@ -21,8 +21,8 @@ Images are stored with a **site-relative** `src` (`images/x.png`), plus `width`/
 
 ## Findings
 
-1. **GrapesJS image components keep `src` as a model property.** Setting only the attribute doesn't render. A failed relative load (before the canvas had its `<base>`) also makes GrapesJS swap in its placeholder SVG.
-2. **`canvas:frame:load` had already fired** by the time our listener was registered. The `<base>` is now also added in `onReady`.
+1. **GrapesJS image components keep `src` as a model property.** Setting only the attribute doesn't render. A failed load also makes GrapesJS swap in its placeholder SVG for good.
+2. **The `<base>` must go in on `canvas:frame:load:head`.** GrapesJS re-renders the frame head from its own head component after `canvas:frame:load` (and after writing `canvas.frameContent`), which removes anything added earlier. `frame:load:head` fires after that render and before the body, so stored images load on first paint. The test reopens the saved article to check this.
 3. **GrapesJS doesn't reliably route `close` back to `assetManager.custom.close()`** after a select, so the dialog closes itself.
 4. The dialog lives inside the builder's fullscreen overlay so it stacks correctly. It is a native `<dialog>` and doesn't depend on JoomlaDialog.
 

@@ -72,3 +72,23 @@ trellis-editor .gjs-block svg {
 .trellis-media__item:hover, .trellis-media__item:focus-visible { border-color: var(--template-link-color, #2a69b8); }
 .trellis-media__item img { width: 100%; height: 100px; object-fit: contain; background: #f4f4f4; }
 .trellis-media__dir span[aria-hidden] { font-size: 2.5rem; line-height: 100px; }
+
+/* Save buttons: only needed when fullscreen hides Joomla's toolbar. */
+trellis-editor .gjs-pn-panel#gjs-pn-trellis-actions,
+trellis-editor .gjs-pn-trellis-actions {
+  display: none;
+  left: 140px;
+  top: 0;
+  padding: 4px;
+}
+trellis-editor.trellis-editor--fullscreen .gjs-pn-trellis-actions {
+  display: flex;
+  gap: 6px;
+}
+trellis-editor .trellis-action {
+  padding: 2px 12px;
+  border-radius: 3px;
+  background: #2f7d32;
+  color: #fff;
+  font: 600 12px/22px system-ui, sans-serif;
+}
