@@ -80,6 +80,7 @@ final class TrellisEditorProvider extends AbstractEditorProvider
             $id => [
                 'field'        => $field,
                 'mode'         => $mode,
+                'canCode'      => $this->application->getIdentity()->authorise('trellis.code', 'com_trellis'),
                 'uuid'         => $state['uuid'],
                 'project'      => $state['project'],
                 'css'          => $state['css'],

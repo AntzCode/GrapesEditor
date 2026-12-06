@@ -9,6 +9,7 @@ import { addModuleBlocks, registerModuleTypes } from './modules';
 import { registerLinks } from './links';
 import { registerMedia } from './media';
 import { addFieldBlocks, registerFieldTypes, registerFormBlock } from './forms';
+import { registerCodeBlock } from './code';
 
 const SYNC_DELAY = 250;
 
@@ -65,6 +66,7 @@ class TrellisEditorElement extends HTMLElement {
     this.editor = createEditor(mount, opts);
     registerLinks(this.editor, opts.token);
     registerMedia(this.editor, opts);
+    registerCodeBlock(this.editor, opts.canCode);
     this.editor.Commands.add('trellis:fullscreen', () => this.toggleFullscreen());
     // Fullscreen hides Joomla's toolbar, so the builder offers Save and Save & Close itself. They press
     // the real toolbar buttons, keeping Joomla's validation and task names.

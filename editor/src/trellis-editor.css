@@ -3,9 +3,10 @@ trellis-editor {
   position: relative;
 }
 
+/* GrapesJS sets an inline height:100% on its container; the mount needs a definite height of its own, or
+   the editor's percentage heights resolve to zero and the canvas collapses. */
 trellis-editor .trellis-editor__mount {
-  height: 78vh;
-  min-height: 480px;
+  height: max(78vh, 480px) !important;
   border: 1px solid var(--template-bg-dark-20, #ccc);
 }
 
@@ -17,7 +18,7 @@ trellis-editor.trellis-editor--fullscreen {
 }
 
 trellis-editor.trellis-editor--fullscreen .trellis-editor__mount {
-  height: 100vh;
+  height: 100vh !important;
   border: 0;
 }
 
@@ -91,4 +92,19 @@ trellis-editor .trellis-action {
   background: #2f7d32;
   color: #fff;
   font: 600 12px/22px system-ui, sans-serif;
+}
+
+.trellis-html-dialog__code {
+  flex: 1;
+  margin: 0 1rem;
+  padding: 0.75rem;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid #ccc;
+  border-radius: 0.25rem;
+  resize: none;
+}
+.trellis-html-dialog__note {
+  margin: 0.5rem 1rem 1rem;
+  font-size: 0.85em;
+  opacity: 0.8;
 }

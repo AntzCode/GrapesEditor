@@ -17,6 +17,8 @@ export interface TrellisOptions {
   endpoints: { modules: string; forms: string; sign: string; preview: string; media: string };
   /** "page" for articles; "form" when editing a com_trellis form's layout. */
   mode: 'page' | 'form';
+  /** com_trellis "trellis.code": may add raw HTML blocks. */
+  canCode: boolean;
   mediaAdapters: string[];
 }
 

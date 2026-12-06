@@ -216,3 +216,15 @@ test('fullscreen: an invalid form leaves fullscreen; Save & Close does not carry
   await newArticle(page, `S1 fs-next ${run}`);
   await expect(page.locator('trellis-editor')).not.toHaveClass(/trellis-editor--fullscreen/);
 });
+
+test('outside fullscreen the canvas and panels are visible and usable', async ({ page }) => {
+  await newArticle(page, `S1 inline ${run}`);
+  await withEditor(page, (editor) => {
+    editor.addComponents('<p class="inline-check">Visible inline</p>');
+  });
+  const frame = (await page.locator('.gjs-frame').boundingBox())!;
+  expect(frame.height).toBeGreaterThan(400);
+  await expect(page.frameLocator('.gjs-frame').locator('p.inline-check')).toBeVisible();
+  await page.locator('.gjs-pn-btn.fa-th-large').click();
+  await expect(page.locator('.gjs-block', { hasText: 'Section' })).toBeVisible();
+});
