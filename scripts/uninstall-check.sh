@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # P4: uninstall the package from the lab and report anything left behind, then reinstall and put the lab's
 # Trellis data back. Exits 1 if anything is left over.
-#   LAB_DIR   the lab project folder (default: ../joomla54-lab next to this repo)
+#   --keep-data  uninstall with com_trellis' "Keep Data on Uninstall" on: the tables must stay, and the
+#                reinstall must find the same rows
+#   LAB_DIR      the lab project folder (default: ../joomla54-lab next to this repo)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 lab="${LAB_DIR:-$(cd .. && pwd)/joomla54-lab}"
 [[ -f "$lab/compose.yaml" ]] || { echo "no lab project at $lab (set LAB_DIR)" >&2; exit 1; }
+
+keep=""
+[[ "${1:-}" == --keep-data ]] && keep=1
 
 q() { (cd "$lab" && docker compose exec -T db mysql -uapp -papp app -N -B -e "$1" 2>/dev/null); }
 cli() { (cd "$lab" && docker compose exec -T -u www-data -w /var/www/html/public web php cli/joomla.php "$@"); }
@@ -20,6 +25,13 @@ if [[ -n "$tables" ]]; then
 fi
 
 editor="$(sed -n "s/.*public \$editor = '\([a-z0-9_]*\)';.*/\1/p" "$lab/public/configuration.php")"
+counts() { q "SELECT (SELECT COUNT(*) FROM jos_trellis_forms), (SELECT COUNT(*) FROM jos_trellis_submissions), (SELECT COUNT(*) FROM jos_trellis_documents)"; }
+setkeep() { q "UPDATE jos_extensions SET params = JSON_SET(IF(JSON_VALID(params) AND params <> '', params, '{}'), '$.keep_data', '$1') WHERE element = 'com_trellis'"; }
+if [[ -n "$keep" ]]; then
+  before="$(counts)"
+  setkeep 1
+fi
+
 pkg_id="$(q "SELECT extension_id FROM jos_extensions WHERE type = 'package' AND element = 'pkg_trellis'")"
 [[ -n "$pkg_id" ]] || { echo "pkg_trellis is not installed" >&2; exit 1; }
 cli extension:remove "$pkg_id" -n
@@ -27,7 +39,11 @@ cli extension:remove "$pkg_id" -n
 left=0
 report() { if [[ -n "$2" ]]; then echo "LEFT: $1: $2"; left=1; fi; }
 
-report "tables" "$(q "SHOW TABLES LIKE 'jos\\_trellis%'" | tr '\n' ' ')"
+if [[ -n "$keep" ]]; then
+  [[ "$(q "SHOW TABLES LIKE 'jos\\_trellis%'" | wc -l)" == 5 ]] || report "kept tables" "missing"
+else
+  report "tables" "$(q "SHOW TABLES LIKE 'jos\\_trellis%'" | tr '\n' ' ')"
+fi
 report "extensions" "$(q "SELECT CONCAT(type, ':', folder, ':', element) FROM jos_extensions WHERE element IN ('pkg_trellis', 'com_trellis') OR (element = 'trellis' AND type = 'plugin')" | tr '\n' ' ')"
 report "assets" "$(q "SELECT name FROM jos_assets WHERE name LIKE 'com\\_trellis%'" | tr '\n' ' ')"
 report "admin menu" "$(q "SELECT id FROM jos_menu WHERE link LIKE '%option=com\\_trellis%'" | tr '\n' ' ')"
@@ -46,7 +62,11 @@ if [[ "$editor" == trellis ]]; then
   sed -i "s/public \$editor = '[a-z0-9_]*';/public \$editor = 'trellis';/" "$lab/public/configuration.php"
   chmod 444 "$lab/public/configuration.php"
 fi
-if [[ -s "$backup" ]]; then
+if [[ -n "$keep" ]]; then
+  after="$(counts)"
+  [[ "$after" == "$before" ]] && echo "kept data found again after reinstalling: $after" || report "kept data" "before $before, after $after"
+  setkeep 0
+elif [[ -s "$backup" ]]; then
   (cd "$lab" && docker compose exec -T db mysql -uapp -papp app 2>/dev/null) < "$backup"
   echo "restored the lab's Trellis data"
 fi
