@@ -46,13 +46,14 @@ another folder.
 | `npm run package` | Build, then zip everything into `dist/pkg_trellis-<version>.zip` |
 | `npm run deploy:lab` | Package and install into the lab site with Joomla's CLI |
 | `npm run e2e` | Playwright tests against the lab site (credentials come from the lab's `CREDENTIALS.md`; form emails are read from the lab's Mailpit) |
+| `scripts/uninstall-check.sh [--keep-data]` | Uninstall from the lab, report anything left behind, reinstall and restore the lab's data |
 
 Layout:
 
 ```
 editor/src/            GrapesJS integration (TypeScript), built by Vite
 extensions/
-  com_trellis/         component: document storage, forms (render, submit, store, email), admin dashboard
+  com_trellis/         component: document storage, forms (admin, render, submit, store, email), builder endpoints
   plg_editors_trellis/ editor provider (the builder in editor fields)
   plg_content_trellis/ saves documents with content, adds their CSS on the site
   pkg_trellis/         package manifest and installer script
