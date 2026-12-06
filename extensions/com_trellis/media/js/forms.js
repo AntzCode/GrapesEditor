@@ -64,7 +64,8 @@ async function submit(form) {
   // Seconds since the page loaded: the server dates the fresh stamp back by this much (time trap).
   tokenUrl.searchParams.set('elapsed', String(Math.floor(performance.now() / 1000)));
   tokenUrl.searchParams.set('stamp', stampInput.value);
-  const fresh = await fetch(tokenUrl, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => r.json());
+  // POST, so no page cache ever stores a token response.
+  const fresh = await fetch(tokenUrl, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } }).then((r) => r.json());
   stampInput.value = fresh.stamp;
 
   const data = new FormData(form);

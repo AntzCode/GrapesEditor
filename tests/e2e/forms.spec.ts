@@ -217,11 +217,16 @@ for (const mode of ['conservative caching', 'page cache'] as const) {
     // Warm the cache as another guest, so the visitor below gets the cached copy.
     const warm = await guest(browser);
     await warm.goto(articleUrl);
+    const warmStamp = await warm.locator('input[name="stamp"]').first().inputValue();
+    const warmToken = await warm.locator('form.trellis-form__form input[type="hidden"][value="1"]').first().getAttribute('name');
     await warm.context().close();
 
     const page = await guest(browser, false);
     const response = await page.goto(articleUrl);
     expect(response?.status()).toBe(200);
+    // The same rendering (stamp), with this visitor's own token swapped in: a cache hit.
+    await expect(page.locator('input[name="stamp"]').first()).toHaveValue(warmStamp);
+    expect(await page.locator('form.trellis-form__form input[type="hidden"][value="1"]').first().getAttribute('name')).not.toBe(warmToken);
     const before = submissions();
 
     // Errors: posted to the uncached form view with this visitor's values.
@@ -230,15 +235,19 @@ for (const mode of ['conservative caching', 'page cache'] as const) {
     await humanPause(page);
     await form.getByRole('button', { name: 'Send enquiry' }).click();
     await expect(page).toHaveURL(/view=form/);
-    await expect(page.locator('.alert-danger')).toContainText('Please check the highlighted fields.');
+    expect(await page.content(), 'error summary as a Joomla message').toContain('<div class="alert alert-danger">Please check the highlighted fields.');
     await expect(page.getByLabel('Full name')).toHaveValue(`Cara ${run}`);
     await expect(page.locator('[data-field="email"] .invalid-feedback')).toHaveText('This field is required.');
 
-    // Nobody else sees them: the cached article stays clean.
+    // Nobody else sees them: neither on the cached article nor on the same form-page URL.
+    const formPageUrl = page.url();
     const other = await guest(browser);
-    await other.goto(articleUrl);
-    await expect(other.locator('.is-invalid')).toHaveCount(0);
-    await expect(other.locator(`input[value="Cara ${run}"]`)).toHaveCount(0);
+    for (const url of [articleUrl, formPageUrl, formPageUrl]) {
+      await other.goto(url);
+      await expect(other.locator('.is-invalid')).toHaveCount(0);
+      await expect(other.locator(`input[value="Cara ${run}"]`)).toHaveCount(0);
+      expect(await other.content()).not.toContain('Please check the highlighted fields.');
+    }
     await other.context().close();
 
     // Fixed and sent: back on the article with the message in the template's message area.
@@ -250,6 +259,55 @@ for (const mode of ['conservative caching', 'page cache'] as const) {
     // Playwright's selectors don't see as elements; check the page source instead.
     expect(await page.content()).toMatch(new RegExp(`<noscript><div class="alert alert-success">Thanks ${run}, we will be in touch\\.`));
     expect(submissions()).toBe(before + 1);
+
+    // The success message was this visitor's alone.
+    const after = await guest(browser, false);
+    await after.goto(articleUrl);
+    expect(await after.content()).not.toContain(`Thanks ${run}`);
+    await after.context().close();
     await page.context().close();
+  });
+
+  test(`with JavaScript, under ${mode}: assets restored, fresh token, submit succeeds`, async ({ browser }) => {
+    await setCaching(1);
+    setPageCache(mode === 'page cache');
+    clearCache();
+
+    const warm = await guest(browser);
+    await warm.goto(articleUrl);
+    await warm.context().close();
+
+    const page = await guest(browser);
+    await page.goto(articleUrl);
+    const form = page.locator('form.trellis-form__form').first();
+    // forms.js came back with the cached page: the submit is handled in place.
+    await expect(form).toHaveAttribute('data-trellis-bound', '1');
+    const before = submissions();
+    await fill(page, form, `Dee ${run}`);
+    await humanPause(page);
+    await form.getByRole('button', { name: 'Send enquiry' }).click();
+    await expect(form.locator('.trellis-form__status')).toContainText(`Thanks ${run}`);
+    expect(submissions()).toBe(before + 1);
+    await page.context().close();
+  });
+
+  test(`form.token under ${mode}: never cached, a session per visitor`, async ({ playwright }) => {
+    await setCaching(1);
+    setPageCache(mode === 'page cache');
+    clearCache();
+
+    const tokens: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const request = await playwright.request.newContext({ ignoreHTTPSErrors: true, baseURL: test.info().project.use.baseURL });
+      const res = await request.post(`/index.php?option=com_trellis&task=form.token&format=json&form_id=${formId}`);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['set-cookie'] ?? '', 'session cookie').toMatch(/=/);
+      tokens.push((await res.json()).token);
+      // A GET is refused, so nothing can store a token response in a GET cache.
+      expect((await request.get(`/index.php?option=com_trellis&task=form.token&format=json&form_id=${formId}`)).status()).toBe(405);
+      await request.dispose();
+    }
+    expect(tokens[0]).toMatch(/^[0-9a-f]{32}$/);
+    expect(tokens[1]).not.toBe(tokens[0]);
   });
 }

@@ -118,6 +118,15 @@ class FormController extends BaseController
     public function token(): void
     {
         $this->app->setHeader('Cache-Control', 'no-store');
+
+        // POST only: the page cache stores guest GET responses, and a token response must never be shared.
+        if ($this->input->getMethod() !== 'POST') {
+            $this->app->setHeader('Allow', 'POST');
+            $this->json(['ok' => false], 405);
+
+            return;
+        }
+
         $formId  = $this->input->getInt('form_id');
         $elapsed = max(0, min(3600, $this->input->getInt('elapsed', 0)));
         $old     = FormSigner::verifyStamp($this->input->getString('stamp', ''));
@@ -143,6 +152,9 @@ class FormController extends BaseController
             return;
         }
 
+        // The summary goes to the message queue on purpose: a queued message is what stops the System -
+        // Page Cache plugin from storing (or serving) the form page that shows this visitor's values.
+        $this->app->enqueueMessage(Text::_('COM_TRELLIS_FORM_HAS_ERRORS'), 'error');
         $this->app->setUserState('com_trellis.form.' . $form['id'] . '.' . $instance, [
             'values' => $result['values'],
             'errors' => $result['errors'],

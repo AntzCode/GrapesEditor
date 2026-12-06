@@ -85,10 +85,9 @@ final class FormRenderer
             $layout .= $renderField(['name' => 'submit', 'type' => 'submit', 'label' => Text::_('COM_TRELLIS_FORM_SUBMIT')]);
         }
 
+        // The error summary for a no-JS visitor is a queued Joomla message (see FormController::invalid).
         $return  = $source['return'] ?? Uri::getInstance()->toString();
-        $summary = $errors
-            ? '<div class="alert alert-danger">' . Text::_('COM_TRELLIS_FORM_HAS_ERRORS') . '</div>'
-            : '';
+        $summary = '';
         $honeypot = FormSigner::honeypotName($form['id']);
 
         self::useAssets();
