@@ -1,0 +1,32 @@
+trellis-editor {
+  display: block;
+  position: relative;
+}
+
+trellis-editor .trellis-editor__mount {
+  height: 78vh;
+  min-height: 480px;
+  border: 1px solid var(--template-bg-dark-20, #ccc);
+}
+
+trellis-editor.trellis-editor--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: var(--body-bg, #fff);
+}
+
+trellis-editor.trellis-editor--fullscreen .trellis-editor__mount {
+  height: 100vh;
+  border: 0;
+}
+
+html.trellis-noscroll {
+  overflow: hidden;
+}
+
+/* GrapesJS' UI uses Font Awesome 4 names; Joomla ships Font Awesome 6 with its own "fa" mapping. */
+trellis-editor .gjs-pn-btn.fa {
+  font-family: "Font Awesome 6 Free", FontAwesome, sans-serif;
+  font-weight: 900;
+}

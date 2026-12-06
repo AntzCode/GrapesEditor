@@ -1,0 +1,214 @@
+import 'grapesjs/dist/css/grapes.min.css';
+import './trellis-editor.css';
+import type { Component, Editor } from 'grapesjs';
+import { JoomlaEditor, JoomlaEditorDecorator } from 'editor-api';
+import { createEditor, exportCss, exportHtml, loadContent, unwrapHtml, type TrellisOptions } from './editor';
+import { newUuid, READMORE_PATTERN } from './document';
+
+const SYNC_DELAY = 250;
+
+/**
+ * <trellis-editor>: mounts GrapesJS for one editor field and keeps the form fields in step with it.
+ * Markup comes from TrellisEditorProvider::display().
+ */
+class TrellisEditorElement extends HTMLElement {
+  editor?: Editor;
+  textarea!: HTMLTextAreaElement;
+  uuid = '';
+  private timer = 0;
+  private decorator?: TrellisDecorator;
+
+  connectedCallback(): void {
+    if (this.editor) {
+      return;
+    }
+
+    const id = this.dataset.editorId ?? '';
+    const all = Joomla.getOptions<Record<string, TrellisOptions>>('plg_editors_trellis', {});
+    const opts = all[id];
+    const textarea = this.querySelector('textarea');
+    const mount = this.querySelector<HTMLElement>('.trellis-editor__mount');
+
+    if (!opts || !textarea || !mount) {
+      return;
+    }
+
+    this.textarea = textarea;
+    const html = textarea.value;
+    const stash = this.readStash(opts, html);
+
+    if (stash) {
+      opts.project = stash.project;
+    }
+
+    this.uuid = !opts.uuid || opts.fork ? newUuid() : opts.uuid;
+    this.editor = createEditor(mount, opts);
+    this.editor.Commands.add('trellis:fullscreen', () => this.toggleFullscreen());
+
+    this.editor.onReady(() => {
+      loadContent(this.editor!, opts, html);
+      this.editor!.UndoManager.clear();
+
+      if (opts.drift && !stash) {
+        this.notice(Joomla.Text._('PLG_EDITORS_TRELLIS_DRIFT_NOTICE'));
+      }
+
+      this.sync();
+      this.editor!.on('update', () => this.scheduleSync());
+      this.editor!.on('component:selected', () => JoomlaEditor.setActive(id));
+    });
+
+    this.decorator = new TrellisDecorator(this, 'trellis', id);
+    JoomlaEditor.register(this.decorator);
+
+    // Flush before Joomla submits the form: on submit, and as soon as a toolbar button is pressed.
+    this.closest('form')?.addEventListener('submit', () => this.sync(), true);
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if ((e.target as Element | null)?.closest('joomla-toolbar-button, #toolbar button, .button-apply, .button-save')) {
+          this.sync();
+        }
+      },
+      true,
+    );
+  }
+
+  disconnectedCallback(): void {
+    if (this.decorator) {
+      JoomlaEditor.unregister(this.decorator);
+    }
+    this.editor?.destroy();
+    this.editor = undefined;
+  }
+
+  scheduleSync(): void {
+    window.clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => this.sync(), SYNC_DELAY);
+  }
+
+  /** Write HTML into the textarea and the project, CSS and UUID into the hidden fields. */
+  sync(): void {
+    if (!this.editor) {
+      return;
+    }
+    window.clearTimeout(this.timer);
+
+    const html = exportHtml(this.editor, this.uuid);
+    const project = JSON.stringify(this.editor.getProjectData());
+    const css = exportCss(this.editor, this.uuid);
+
+    this.textarea.value = html;
+    this.setHidden('uuid', html ? this.uuid : '');
+    this.setHidden('project', html ? project : '');
+    this.setHidden('css', html ? css : '');
+
+    // If the save fails validation, Joomla reloads the form with this HTML but the server has no
+    // document for it yet: the stash lets the editor pick up where it was (docs/03, "New items").
+    if (html) {
+      try {
+        sessionStorage.setItem(`trellis:${this.uuid}`, JSON.stringify({ html, project }));
+      } catch {
+        // Storage full or disabled: the HTML fallback still works.
+      }
+    }
+  }
+
+  private readStash(opts: TrellisOptions, html: string): { project: Record<string, unknown> } | null {
+    if (opts.project || !opts.uuid) {
+      return null;
+    }
+    try {
+      const raw = sessionStorage.getItem(`trellis:${opts.uuid}`);
+      const stash = raw ? JSON.parse(raw) : null;
+      return stash && stash.html === html ? { project: JSON.parse(stash.project) } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private setHidden(name: string, value: string): void {
+    const input = this.querySelector<HTMLInputElement>(`input[data-trellis="${name}"]`);
+    if (input) {
+      input.value = value;
+    }
+  }
+
+  toggleFullscreen(): void {
+    this.classList.toggle('trellis-editor--fullscreen');
+    document.documentElement.classList.toggle('trellis-noscroll', this.classList.contains('trellis-editor--fullscreen'));
+    this.editor?.refresh();
+  }
+
+  notice(message: string): void {
+    const el = document.createElement('div');
+    el.className = 'alert alert-warning trellis-editor__notice';
+    el.setAttribute('role', 'status');
+    el.textContent = message;
+    this.prepend(el);
+  }
+
+  /** Insert HTML from an editors-xtd button: at the caret while editing text, else as a new block. */
+  insert(html: string): void {
+    const editor = this.editor;
+    if (!editor) {
+      return;
+    }
+
+    if (READMORE_PATTERN.test(html)) {
+      editor.getWrapper()?.append({ type: 't-readmore' });
+      return;
+    }
+
+    const rte = editor.RichTextEditor.globalRte;
+    if (editor.getEditing() && rte) {
+      rte.insertHTML(html);
+      return;
+    }
+
+    const selected = editor.getSelected() as Component | undefined;
+    const parent = selected?.parent();
+    if (selected && parent) {
+      parent.append(html, { at: selected.index() + 1 });
+    } else {
+      editor.getWrapper()?.append(html);
+    }
+  }
+}
+
+class TrellisDecorator extends JoomlaEditorDecorator {
+  private get host(): TrellisEditorElement {
+    return this.instance as TrellisEditorElement;
+  }
+
+  getValue(): string {
+    this.host.sync();
+    return this.host.textarea.value;
+  }
+
+  setValue(value: string): this {
+    this.host.editor?.setComponents(unwrapHtml(value));
+    this.host.sync();
+    return this;
+  }
+
+  getSelection(): string {
+    const selected = this.host.editor?.getSelected();
+    return selected ? selected.toHTML() : '';
+  }
+
+  replaceSelection(value: string): this {
+    this.host.insert(value);
+    this.host.sync();
+    return this;
+  }
+
+  disable(enable: boolean): this {
+    this.host.toggleAttribute('inert', !enable);
+    return this;
+  }
+}
+
+if (!customElements.get('trellis-editor')) {
+  customElements.define('trellis-editor', TrellisEditorElement);
+}

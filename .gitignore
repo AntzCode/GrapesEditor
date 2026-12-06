@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Built by `npm run build` (vite) from editor/src
+extensions/plg_editors_trellis/media/js/
+extensions/plg_editors_trellis/media/css/trellis-editor.css
+*.log
+.env
+test-results/
+playwright-report/

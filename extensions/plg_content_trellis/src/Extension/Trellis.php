@@ -1,0 +1,199 @@
+<?php
+
+/**
+ * @package     Trellis
+ * @copyright   (C) 2026 Trellis contributors
+ * @license     GNU General Public License version 2 or later; see LICENSE
+ */
+
+namespace Trellis\Plugin\Content\Trellis\Extension;
+
+use Joomla\CMS\Event\Content\ContentPrepareEvent;
+use Joomla\CMS\Event\Model\AfterSaveEvent;
+use Joomla\CMS\Event\Model\BeforeSaveEvent;
+use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\Event\SubscriberInterface;
+use Trellis\Component\Trellis\Administrator\Service\CssSanitiser;
+use Trellis\Component\Trellis\Administrator\Service\DocumentStore;
+
+\defined('_JEXEC') or die;
+
+/**
+ * Stores builder documents when content is saved, and attaches their CSS when content is shown.
+ */
+final class Trellis extends CMSPlugin implements SubscriberInterface
+{
+    /** Contexts whose saves carry builder documents, mapped to the item property holding the text. */
+    private const SAVE_CONTEXTS = [
+        'com_content.article' => 'articletext',
+        'com_content.form'    => 'articletext',
+    ];
+
+    private const MAX_PROJECT_BYTES = 5 * 1024 * 1024;
+    private const MAX_CSS_BYTES     = 1024 * 1024;
+
+    /** @var array<string, array{uuid: string, project: string, css: string}> Validated documents awaiting the item id. */
+    private array $pending = [];
+
+    /** @var array<string, true> Documents whose CSS is already on the page. */
+    private array $attached = [];
+
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            'onContentBeforeSave' => 'onContentBeforeSave',
+            'onContentAfterSave'  => 'onContentAfterSave',
+            'onContentPrepare'    => 'onContentPrepare',
+        ];
+    }
+
+    public function onContentBeforeSave(BeforeSaveEvent $event): void
+    {
+        $context = $event->getContext();
+
+        if (!isset(self::SAVE_CONTEXTS[$context])) {
+            return;
+        }
+
+        $field = self::SAVE_CONTEXTS[$context];
+        $input = $this->getApplication()->getInput()->post->get('trellis', [], 'raw');
+        $data  = \is_array($input[$field] ?? null) ? $input[$field] : null;
+
+        if (!$data) {
+            return;
+        }
+
+        $uuid    = (string) ($data['uuid'] ?? '');
+        $project = (string) ($data['project'] ?? '');
+        $css     = (string) ($data['css'] ?? '');
+
+        if (
+            !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $uuid)
+            || \strlen($project) > self::MAX_PROJECT_BYTES
+            || \strlen($css) > self::MAX_CSS_BYTES
+            || !\is_array(json_decode($project, true))
+        ) {
+            return;
+        }
+
+        $this->pending[$context] = [
+            'uuid'    => $uuid,
+            'project' => $project,
+            'css'     => CssSanitiser::sanitise($css, $uuid),
+        ];
+    }
+
+    public function onContentAfterSave(AfterSaveEvent $event): void
+    {
+        $context = $event->getContext();
+        $doc     = $this->pending[$context] ?? null;
+
+        if (!$doc) {
+            return;
+        }
+
+        unset($this->pending[$context]);
+
+        $item = $event->getItem();
+        $text = (string) ($item->introtext ?? '');
+
+        if (!empty($item->fulltext)) {
+            $text .= '<hr id="system-readmore">' . $item->fulltext;
+        }
+
+        // Only keep documents the saved text still refers to (the filter or the user may have removed it).
+        if (!\in_array($doc['uuid'], DocumentStore::findUuids($text), true)) {
+            return;
+        }
+
+        $store    = DocumentStore::create();
+        $existing = $store->find($doc['uuid']);
+
+        // Save as Copy posts the source's document: give the copy its own, so the source keeps its styles.
+        if ($existing && (int) $existing->item_id > 0 && (int) $existing->item_id !== (int) $item->id) {
+            $doc  = $this->forkDocument($doc, $item);
+            $text = (string) $item->introtext . (empty($item->fulltext) ? '' : '<hr id="system-readmore">' . $item->fulltext);
+        }
+
+        $store->save(
+            $doc['uuid'],
+            'com_content.article',
+            (int) $item->id,
+            self::SAVE_CONTEXTS[$context],
+            $doc['project'],
+            $doc['css'],
+            $text,
+            (int) $this->getApplication()->getIdentity()?->id,
+            '0.1.0'
+        );
+    }
+
+    /**
+     * Move a document to a new UUID: rewrite the item's stored text and the CSS scope to match.
+     *
+     * @param  array{uuid: string, project: string, css: string}  $doc
+     *
+     * @return array{uuid: string, project: string, css: string}
+     */
+    private function forkDocument(array $doc, object $item): array
+    {
+        $old     = $doc['uuid'];
+        $new     = DocumentStore::newUuid();
+        $replace = [
+            'data-trellis-doc="' . $old . '"'      => 'data-trellis-doc="' . $new . '"',
+            CssSanitiser::scopeClass($old) . '"'   => CssSanitiser::scopeClass($new) . '"',
+            CssSanitiser::scopeClass($old) . ' '   => CssSanitiser::scopeClass($new) . ' ',
+        ];
+
+        $item->introtext = strtr((string) $item->introtext, $replace);
+        $item->fulltext  = strtr((string) ($item->fulltext ?? ''), $replace);
+
+        DocumentStore::create()->updateItemText('#__content', (int) $item->id, $item->introtext, $item->fulltext);
+
+        return [
+            'uuid'    => $new,
+            'project' => $doc['project'],
+            'css'     => str_replace('.' . CssSanitiser::scopeClass($old), '.' . CssSanitiser::scopeClass($new), $doc['css']),
+        ];
+    }
+
+    public function onContentPrepare(ContentPrepareEvent $event): void
+    {
+        $item = $event->getItem();
+
+        if (!isset($item->text) || !\is_string($item->text) || !str_contains($item->text, 'data-trellis-')) {
+            return;
+        }
+
+        $uuids = array_filter(
+            DocumentStore::findUuids($item->text),
+            fn (string $uuid) => !isset($this->attached[$uuid])
+        );
+
+        if (!$uuids) {
+            return;
+        }
+
+        $doc = $this->getApplication()->getDocument();
+
+        if (!$doc || $doc->getType() !== 'html') {
+            return;
+        }
+
+        $wa = $doc->getWebAssetManager();
+
+        if (!$wa->assetExists('style', 'plg_content_trellis.base')) {
+            $wa->registerStyle('plg_content_trellis.base', 'plg_content_trellis/trellis.css', ['version' => '0.1.0']);
+        }
+
+        $wa->useStyle('plg_content_trellis.base');
+
+        foreach (DocumentStore::create()->cssFor($uuids) as $uuid => $css) {
+            $this->attached[$uuid] = true;
+
+            if ($css !== '') {
+                $wa->addInlineStyle($css, ['name' => 'plg_content_trellis.doc.' . $uuid], [], ['plg_content_trellis.base']);
+            }
+        }
+    }
+}

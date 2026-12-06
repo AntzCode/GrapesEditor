@@ -1,0 +1,35 @@
+/*
+ * Trellis base layout styles, loaded wherever a builder document is shown (and in the builder canvas).
+ * Kept small and independent of the template's CSS framework. Documents add their own scoped rules on top.
+ */
+.trellis-doc { display: flow-root; }
+.trellis-doc img { max-width: 100%; height: auto; }
+
+.t-section { display: block; padding-block: 2rem; }
+.t-container { width: 100%; max-width: var(--trellis-container, 1200px); margin-inline: auto; padding-inline: 1rem; }
+
+.t-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--trellis-gap, 1.5rem); }
+.t-col { grid-column: span 12; min-width: 0; }
+.t-span-1 { grid-column: span 1; }  .t-span-2 { grid-column: span 2; }  .t-span-3 { grid-column: span 3; }
+.t-span-4 { grid-column: span 4; }  .t-span-5 { grid-column: span 5; }  .t-span-6 { grid-column: span 6; }
+.t-span-7 { grid-column: span 7; }  .t-span-8 { grid-column: span 8; }  .t-span-9 { grid-column: span 9; }
+.t-span-10 { grid-column: span 10; } .t-span-11 { grid-column: span 11; } .t-span-12 { grid-column: span 12; }
+
+/* Columns stack on phones unless a document overrides it. */
+@media (max-width: 767.98px) {
+  .t-row > .t-col { grid-column: span 12; }
+}
+
+.t-spacer { height: 2rem; }
+.t-divider { border: 0; border-top: 1px solid currentColor; opacity: .25; margin-block: 1.5rem; }
+
+.t-btn {
+  display: inline-block;
+  padding: .6em 1.4em;
+  border-radius: .3em;
+  background: var(--trellis-accent, #1d4ed8);
+  color: #fff;
+  text-decoration: none;
+  line-height: 1.4;
+}
+.t-btn:hover, .t-btn:focus-visible { filter: brightness(1.1); color: #fff; }

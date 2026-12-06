@@ -31,3 +31,30 @@ The package is built on [GrapesJS](https://grapesjs.com) (BSD-3, open-source cor
 - UI language: **NZ English** (British spelling, e.g. "colour", "organise") for all user-facing strings, in the `en-GB` language files.
 - Statements marked **(verify)** were not confirmed against primary sources when they were written.
 - Sources checked (2026-12): Joomla 5.4-dev source (editor API, ModuleHelper, LoadModule, SEF plugin, Session, modal select fields, media field), manual.joomla.org, and GrapesJS docs (storage, assets, components, symbols).
+
+## Development
+
+Requirements: Node 22+, Docker, and a Joomla 5.4+ test site. The lab site is an lpcp project in `../joomla54-lab`; set `LAB_DIR` to use
+another folder.
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Bundle the editor (`editor/src`) into `extensions/plg_editors_trellis/media` |
+| `npm test` | Unit tests (Vitest) |
+| `npm run typecheck` | TypeScript check |
+| `npm run package` | Build, then zip everything into `dist/pkg_trellis-<version>.zip` |
+| `npm run deploy:lab` | Package and install into the lab site with Joomla's CLI |
+| `npm run e2e` | Playwright tests against the lab site (credentials come from the lab's `CREDENTIALS.md`) |
+
+Layout:
+
+```
+editor/src/            GrapesJS integration (TypeScript), built by Vite
+extensions/
+  com_trellis/         component: document storage service, admin dashboard
+  plg_editors_trellis/ editor provider (the builder in editor fields)
+  plg_content_trellis/ saves documents with content, adds their CSS on the site
+  pkg_trellis/         package manifest and installer script
+spikes/                throwaway scripts behind the spike reports in docs/spikes
+tests/e2e/             Playwright tests
+```
