@@ -1,0 +1,33 @@
+# Trellis: a GrapesJS page and form builder for Joomla
+
+## Goal
+
+Build one open-source (GPL) extension package for page building and forms on our own Joomla sites, as a tool we fully control and can shape to our own editing workflow:
+
+- **Page building:** visual drag-and-drop page building, including dropping Joomla modules into a layout.
+- **Forms:** flexible forms with stored submissions, notification emails and export.
+
+The package is built on [GrapesJS](https://grapesjs.com) (BSD-3, open-source core only). It does not use the commercial GrapesJS Studio SDK.
+
+## Documents
+
+| # | Document | What it covers |
+|---|----------|----------------|
+| 01 | [Scope and goals](docs/01-scope-and-goals.md) | Goals, non-goals, feature list |
+| 02 | [Architecture](docs/02-architecture.md) | Package contents, data flow, rendering pipeline, platform targets |
+| 03 | [Editor integration](docs/03-editor-integration.md) | Joomla editor provider API, save round-trip, readmore, fallback editor, fullscreen |
+| 04 | [Links and menus](docs/04-links-and-menus.md) | Menu item, article, contact and file links; SEF; multilingual |
+| 05 | [Media](docs/05-media.md) | Bridge from the GrapesJS Asset Manager to com_media, image conventions |
+| 06 | [Modules](docs/06-modules.md) | Drag-and-drop module blocks, server rendering, canvas preview |
+| 07 | [Forms](docs/07-forms.md) | Form builder, schema, submission pipeline, emails, privacy |
+| 08 | [Blocks catalogue](docs/08-blocks-catalogue.md) | Block set, behaviors, extension SDK |
+| 09 | [Data model](docs/09-data-model.md) | Tables, endpoints, events |
+| 10 | [Security](docs/10-security.md) | Text filters, CSS/HTML sanitising, ACL, CSRF, uploads |
+| 11 | [Limitations and risks](docs/11-limitations-and-risks.md) | Risk register with mitigations |
+
+## Conventions
+
+- Code, comments and documentation use US English.
+- UI language: **NZ English** (British spelling, e.g. "colour", "organise") for all user-facing strings, in the `en-GB` language files.
+- Statements marked **(verify)** were not confirmed against primary sources when they were written.
+- Sources checked (2026-12): Joomla 5.4-dev source (editor API, ModuleHelper, LoadModule, SEF plugin, Session, modal select fields, media field), manual.joomla.org, and GrapesJS docs (storage, assets, components, symbols).
