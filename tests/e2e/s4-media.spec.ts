@@ -1,3 +1,5 @@
+import { rmSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
 import { adminLogin, articleIdFromUrl, newArticle, save, sql, waitForBuilder, withEditor } from './helpers';
@@ -7,6 +9,11 @@ import { adminLogin, articleIdFromUrl, newArticle, save, sql, waitForBuilder, wi
  * path and the image's size, displayed in the canvas and on the site.
  */
 const run = Date.now().toString(36);
+
+// The upload is test data: remove it from the lab's images folder afterwards.
+test.afterAll(() => {
+  rmSync(resolve(process.env.LAB_DIR ?? resolve(import.meta.dirname, '../../../joomla54-lab'), `public/images/trellis-s4-${run}.png`), { force: true });
+});
 
 /** A small solid-colour PNG, so the test needs no fixture files. */
 function png(width: number, height: number): Buffer {
