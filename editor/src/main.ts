@@ -234,7 +234,17 @@ class TrellisEditorElement extends HTMLElement {
     }
 
     if (READMORE_PATTERN.test(html)) {
-      editor.getWrapper()?.append({ type: 't-readmore' });
+      // One read more per document, as in core.
+      if (!editor.getWrapper()?.find('hr#system-readmore').length) {
+        editor.getWrapper()?.append({ type: 't-readmore' });
+      }
+      return;
+    }
+
+    // The Module button's shortcodes become module blocks, with a preview and the chrome trait.
+    const content = moduleShortcode(html.trim());
+    if (content) {
+      this.place(editor, content);
       return;
     }
 
@@ -244,14 +254,33 @@ class TrellisEditorElement extends HTMLElement {
       return;
     }
 
+    // Bare text or inline markup (an Article or Menu link) goes in a paragraph of its own.
+    this.place(editor, /^\s*<(p|div|section|h[1-6]|ul|ol|figure|table|hr|img)\b/i.test(html) ? html : `<p>${html}</p>`);
+  }
+
+  /** After the selected component, or at the end. */
+  private place(editor: Editor, content: string | Record<string, unknown>): void {
     const selected = editor.getSelected() as Component | undefined;
     const parent = selected?.parent();
     if (selected && parent) {
-      parent.append(html, { at: selected.index() + 1 });
+      parent.append(content as never, { at: selected.index() + 1 });
     } else {
-      editor.getWrapper()?.append(html);
+      editor.getWrapper()?.append(content as never);
     }
   }
+}
+
+/** {loadmoduleid 12} / {loadmodule mod_x,Title,style} / {loadposition pos,style} -> a builder module block. */
+export function moduleShortcode(text: string): Record<string, unknown> | null {
+  let m = /^\{loadmoduleid\s+(\d+)\s*\}$/.exec(text);
+  if (m) {
+    return { type: 'trellis-module', attributes: { 'data-trellis-module': m[1], 'data-trellis-chrome': 'none', 'data-trellis-showtitle': 'inherit' } };
+  }
+  m = /^\{loadposition\s+([\w-]+)\s*(?:,\s*([\w-]+))?\s*\}$/.exec(text);
+  if (m) {
+    return { type: 'trellis-position', attributes: { 'data-trellis-position': m[1], 'data-trellis-chrome': m[2] || 'none' } };
+  }
+  return null;
 }
 
 class TrellisDecorator extends JoomlaEditorDecorator {
