@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Run the Playwright e2e tests against the lab site, with the Super User credentials from the lab's
+# CREDENTIALS.md (kept outside this repo). Extra arguments go to `playwright test`.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+lab="${LAB_DIR:-$(cd .. && pwd)/joomla54-lab}"
+creds="$lab/CREDENTIALS.md"
+[[ -f "$creds" ]] || { echo "no $creds (set LAB_DIR)" >&2; exit 1; }
+
+line="$(sed -n 's/^- Super User: //p' "$creds")"
+export LAB_DIR="$lab"
+export TRELLIS_ADMIN_USER="${line%% / *}"
+export TRELLIS_ADMIN_PASSWORD="${line#* / }"
+
+exec npx playwright test "$@"
