@@ -4,7 +4,7 @@
 
 - On save, Joomla filters article text per user group, as set in Global Configuration → Text Filters: Default forbidden list, Custom forbidden list, Allowed list, or No filtering.
 - Super Users default to "No filtering". Other groups typically get the default forbidden list.
-- **Not yet confirmed** (the default lists live in the separate `joomla/filter` framework package, which planning did not read). From memory, the default forbidden list includes `script`, `style`, `iframe`, `object`, `embed`, `form`-related attributes such as `action`/`formaction`, and possibly `id`/`name`-related items. **Spike S6 must test this empirically** with a Registered / Author / Editor account on 5.4 and 6.x.
+- **Tested on 5.4.12 in [spike S6](spikes/S6-text-filters.md).** For Author through Administrator, the default forbidden list removes `<style>` and `<script>` tags (leaving their text visible), `on*` handlers, `javascript:` URLs, `<iframe>`, form `action`, custom elements and valueless boolean attributes. It lowercases camelCase attributes and re-serializes void elements. `class`, `id`, `style=""`, `data-*`, `aria-*` and our empty markers survive. Joomla 6.x is still to be tested.
 
 Our design assumes the worst case: stored HTML needs **none of the following**:
 
@@ -14,7 +14,9 @@ Our design assumes the worst case: stored HTML needs **none of the following**:
 | `<script>`, `on*=` | Stripped; XSS | Behavior markers + WebAsset scripts |
 | `<iframe>` | Stripped | Embed placeholders expanded at render |
 | `<form action>` | Stripped; must be routed | Form placeholder rendered server-side |
-| `id=` | Possibly stripped; collides | Classes. The exceptions are anchors and readmore (verify). |
+| `id=` | Survives the filter (S6), but collides across docs | Classes; ids only for anchors and readmore |
+| Valueless boolean attributes | Stripped (S6) | Always export `attr="attr"` |
+| Inline SVG | `viewBox` lowercased (S6) | `<img src=…svg>` or the icon font |
 
 If a non-super user's save still loses Trellis markers or attributes, the editor detects it **before** submit:
 1. It runs a dry run against the endpoint `filter.preview`, which applies `ComponentHelper::filterText()` as the current user.
