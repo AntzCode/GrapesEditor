@@ -7,6 +7,7 @@ import { newUuid, READMORE_PATTERN } from './document';
 import { JoomlaApi, type ModulesData } from './joomla-api';
 import { addModuleBlocks, registerModuleTypes } from './modules';
 import { registerLinks } from './links';
+import { registerMedia } from './media';
 
 const SYNC_DELAY = 250;
 
@@ -53,6 +54,7 @@ class TrellisEditorElement extends HTMLElement {
 
     this.editor = createEditor(mount, opts);
     registerLinks(this.editor, opts.token);
+    registerMedia(this.editor, opts);
     this.editor.Commands.add('trellis:fullscreen', () => this.toggleFullscreen());
 
     this.editor.onReady(async () => {

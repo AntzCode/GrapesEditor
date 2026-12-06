@@ -90,7 +90,9 @@ final class TrellisEditorProvider extends AbstractEditorProvider
                     'modules' => 'index.php?option=com_trellis&task=builder.modules&format=json',
                     'sign'    => 'index.php?option=com_trellis&task=builder.sign&format=json',
                     'preview' => Uri::root() . 'index.php?option=com_trellis&task=preview.render&format=json',
+                    'media'   => 'index.php?option=com_media&task=api.files&format=json',
                 ],
+                'mediaAdapters' => $this->mediaAdapters(),
             ],
         ], true);
 
@@ -164,6 +166,26 @@ final class TrellisEditorProvider extends AbstractEditorProvider
         $state['fork'] = $itemId > 0 && (int) $doc->item_id > 0 && (int) $doc->item_id !== $itemId;
 
         return $state;
+    }
+
+    /**
+     * Filesystem adapters of the core local filesystem plugin ("local-images" and so on). Third-party
+     * adapters (S3 and others) are a later addition (docs/05).
+     *
+     * @return string[]
+     */
+    private function mediaAdapters(): array
+    {
+        $plugin = \Joomla\CMS\Plugin\PluginHelper::getPlugin('filesystem', 'local');
+
+        if (!$plugin) {
+            return [];
+        }
+
+        $params      = new Registry($plugin->params ?? '{}');
+        $directories = array_column((array) json_decode(json_encode($params->get('directories', [])), true), 'directory');
+
+        return array_map(static fn (string $dir) => 'local-' . $dir, $directories ?: ['images']);
     }
 
     /** Language of the item being edited, for module previews ("*" for all). */

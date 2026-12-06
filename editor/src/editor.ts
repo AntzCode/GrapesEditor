@@ -14,7 +14,8 @@ export interface TrellisOptions {
   version: string;
   language: string;
   token: string;
-  endpoints: { modules: string; sign: string; preview: string };
+  endpoints: { modules: string; sign: string; preview: string; media: string };
+  mediaAdapters: string[];
 }
 
 /** CSS that only exists inside the canvas, to make editor-only markers visible. */
