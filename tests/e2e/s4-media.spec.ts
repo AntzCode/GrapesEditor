@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { deflateSync } from 'node:zlib';
@@ -11,8 +11,11 @@ import { adminLogin, articleIdFromUrl, newArticle, save, sql, waitForBuilder, wi
 const run = Date.now().toString(36);
 
 // The upload is test data: remove it from the lab's images folder afterwards.
+const labImages = resolve(process.env.LAB_DIR ?? resolve(import.meta.dirname, '../../../joomla54-lab'), 'public/images');
 test.afterAll(() => {
-  rmSync(resolve(process.env.LAB_DIR ?? resolve(import.meta.dirname, '../../../joomla54-lab'), `public/images/trellis-s4-${run}.png`), { force: true });
+  for (const file of [`trellis-s4-${run}.png`, `trellis-s4-${run}-b.png`]) {
+    rmSync(resolve(labImages, file), { force: true });
+  }
 });
 
 /** A small solid-colour PNG, so the test needs no fixture files. */
@@ -68,6 +71,13 @@ test('pick and upload through com_media; relative src with size; shows in canvas
   const dialog = page.locator('dialog.trellis-media');
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.trellis-media__item[data-path="local-images:/joomla_black.png"]')).toBeVisible();
+
+  // The full Media Manager opens at the same folder, in a new tab; Refresh shows what changed there.
+  await expect(dialog.locator('[data-manager]')).toHaveAttribute('href', 'index.php?option=com_media&path=local-images%3A%2F');
+  await expect(dialog.locator('[data-manager]')).toHaveAttribute('target', '_blank');
+  writeFileSync(resolve(labImages, `trellis-s4-${run}-b.png`), png(8, 8));
+  await dialog.locator('[data-refresh]').click();
+  await expect(dialog.locator(`.trellis-media__item[data-path="local-images:/trellis-s4-${run}-b.png"]`)).toBeVisible();
 
   await dialog.locator('.trellis-media__upload input').setInputFiles({ name, mimeType: 'image/png', buffer: png(64, 48) });
   const uploaded = dialog.locator(`.trellis-media__item[data-path="local-images:/${name}"]`);

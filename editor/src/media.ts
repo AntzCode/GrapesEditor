@@ -150,12 +150,17 @@ class MediaBrowser {
         </div>
         <div>
           <label class="btn btn-primary btn-sm trellis-media__upload">Upload<input type="file" accept="image/*" multiple hidden></label>
+          <a class="btn btn-secondary btn-sm" data-manager target="_blank" rel="noopener"
+             href="index.php?option=com_media&amp;path=${encodeURIComponent(this.location())}"
+             title="Rename, move, edit or delete files in a new tab">Media Manager</a>
+          <button type="button" class="btn btn-secondary btn-sm" data-refresh title="Show changes made in the Media Manager">Refresh</button>
           <button type="button" class="btn btn-secondary btn-sm" data-close>Close</button>
         </div>
       </div>
       <div class="trellis-media__body" tabindex="-1">${message ? `<p class="trellis-media__msg">${escapeHtml(message)}</p>` : ''}<p class="trellis-media__msg">Loading…</p></div>`;
 
     this.dialog.querySelector('[data-close]')!.addEventListener('click', () => this.close());
+    this.dialog.querySelector('[data-refresh]')!.addEventListener('click', () => void this.render());
     this.dialog.querySelector<HTMLSelectElement>('.trellis-media__adapter')!.addEventListener('change', (e) => {
       this.adapter = (e.target as HTMLSelectElement).value;
       this.path = '/';
