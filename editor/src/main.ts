@@ -75,7 +75,10 @@ class TrellisEditorElement extends HTMLElement {
       }
 
       this.sync();
-      if (sessionStorage.getItem('trellis:fullscreen') === '1') {
+      // Back in fullscreen after a save reload, unless Joomla reported a problem: its messages are
+      // shown above the form, which fullscreen would cover.
+      const problem = document.querySelector('#system-message-container joomla-alert:not([type="success"]):not([type="info"])');
+      if (sessionStorage.getItem(this.fullscreenKey()) === '1' && !problem) {
         this.toggleFullscreen();
       }
       this.editor!.on('update', () => this.scheduleSync());
@@ -162,12 +165,27 @@ class TrellisEditorElement extends HTMLElement {
     const on = this.classList.toggle('trellis-editor--fullscreen');
     document.documentElement.classList.toggle('trellis-noscroll', on);
     // Saving reloads the page; come back in the same mode.
-    sessionStorage.setItem('trellis:fullscreen', on ? '1' : '0');
+    sessionStorage.setItem(this.fullscreenKey(), on ? '1' : '0');
     this.editor?.refresh();
+  }
+
+  /** Per document, so one article's fullscreen mode doesn't carry over to the next one opened. */
+  private fullscreenKey(): string {
+    return `trellis:fullscreen:${this.uuid}`;
   }
 
   private pressToolbar(taskSuffix: string): void {
     this.sync();
+    const form = this.closest('form');
+    const validator = (document as unknown as { formvalidator?: { isValid(f: HTMLFormElement): boolean } }).formvalidator;
+    if (form && validator && !validator.isValid(form)) {
+      // Joomla has marked the invalid fields and shown its message: leave fullscreen so both are visible.
+      this.toggleFullscreen();
+      return;
+    }
+    if (taskSuffix === '.save') {
+      sessionStorage.removeItem(this.fullscreenKey());
+    }
     const button = document.querySelector<HTMLButtonElement>(`joomla-toolbar-button[task$="${taskSuffix}"] button`);
     button?.click();
   }

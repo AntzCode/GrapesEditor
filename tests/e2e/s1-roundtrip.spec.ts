@@ -199,3 +199,20 @@ test('fullscreen: the builder saves with its own button and comes back fullscree
   await expect(page.locator('trellis-editor')).toHaveClass(/trellis-editor--fullscreen/);
   await page.locator('trellis-editor').evaluate((el: any) => el.toggleFullscreen());
 });
+
+test('fullscreen: an invalid form leaves fullscreen; Save & Close does not carry it to the next article', async ({ page }) => {
+  await newArticle(page, `S1 fs-invalid ${run}`);
+  await page.locator('#jform_title').fill('');
+  await page.locator('trellis-editor').evaluate((el: any) => el.toggleFullscreen());
+  await page.locator('.gjs-pn-trellis-actions .trellis-action', { hasText: /^Save$/ }).click();
+  await expect(page.locator('trellis-editor')).not.toHaveClass(/trellis-editor--fullscreen/);
+  await expect(page.locator('#jform_title')).toHaveClass(/invalid/);
+
+  await page.locator('#jform_title').fill(`S1 fs-close ${run}`);
+  await page.locator('trellis-editor').evaluate((el: any) => el.toggleFullscreen());
+  await buildSimplePage(page);
+  await Promise.all([page.waitForURL(/view=articles/), page.locator('.gjs-pn-trellis-actions .trellis-action', { hasText: 'Save & Close' }).click()]);
+
+  await newArticle(page, `S1 fs-next ${run}`);
+  await expect(page.locator('trellis-editor')).not.toHaveClass(/trellis-editor--fullscreen/);
+});

@@ -16,7 +16,7 @@ GrapesJS' asset manager UI is replaced by a Trellis media dialog backed by **com
 
 Images are stored with a **site-relative** `src` (`images/x.png`), plus `width`/`height` from com_media (no layout shift) and `data-trellis-media="local-images:/x.png"`. They display:
 
-- **on the site**, where `plg_system_sef` prefixes the base path;
+- **on the site**, where `plg_system_sef` prefixes the base path on SEF URLs (the test checks the non-SEF article URL only; a SEF-URL check is still to do);
 - **in the canvas**, through a `<base href>` set to the site root.
 
 ## Findings
