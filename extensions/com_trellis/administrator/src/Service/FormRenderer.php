@@ -27,8 +27,6 @@ use Joomla\CMS\Uri\Uri;
  */
 final class FormRenderer
 {
-    private const PLACEHOLDER = '#(<div\b[^>]*\bdata-trellis-field="([a-z][a-z0-9_]*)"[^>]*>)\s*</div>#';
-
     /**
      * @param  array{context?: string, item?: int, return?: string}  $source
      * @param  array{values?: array<string, mixed>, errors?: array<string, array>}  $state
@@ -58,17 +56,19 @@ final class FormRenderer
         };
 
         $layout = preg_replace_callback(
-            self::PLACEHOLDER,
+            FormLayout::PLACEHOLDER,
             static function (array $m) use ($schema, $renderField, &$placed): string {
-                $field = $schema->field($m[2]);
+                $name  = FormLayout::attributes($m[1])['data-trellis-field'] ?? '';
+                $field = $schema->field($name);
 
-                if (!$field || isset($placed[$m[2]])) {
+                if (!$field || isset($placed[$name])) {
                     return '';
                 }
 
-                $placed[$m[2]] = true;
+                $placed[$name] = true;
 
-                return $m[1] . $renderField($field) . '</div>';
+                // The definitions in the placeholder are for the builder; visitors get its classes only.
+                return FormLayout::publicOpeningTag($m[1]) . $renderField($field) . '</div>';
             },
             $form['layout_html']
         ) ?? '';

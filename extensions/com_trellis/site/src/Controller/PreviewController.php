@@ -11,6 +11,8 @@ namespace Trellis\Component\Trellis\Site\Controller;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Response\JsonResponse;
 use Joomla\CMS\Uri\Uri;
+use Trellis\Component\Trellis\Administrator\Service\FormRenderer;
+use Trellis\Component\Trellis\Administrator\Service\FormRepository;
 use Trellis\Component\Trellis\Administrator\Service\ModuleLoader;
 use Trellis\Component\Trellis\Administrator\Service\PreviewToken;
 
@@ -40,11 +42,31 @@ class PreviewController extends BaseController
         $lang   = (string) ($claims['lang'] ?? '*');
         $loader = ModuleLoader::create();
 
-        $html = $claims['type'] === 'position'
-            ? $loader->renderPosition((string) $claims['position'], (string) $claims['chrome'])
-            : $loader->render((int) $claims['id'], (string) $claims['chrome'], (string) $claims['showtitle'], $levels, $lang === '*' ? null : $lang);
+        if ($claims['type'] === 'form') {
+            $html = $this->renderForm((int) $claims['id'], $levels, $lang === '*' ? null : $lang);
+        } else {
+            $html = $claims['type'] === 'position'
+                ? $loader->renderPosition((string) $claims['position'], (string) $claims['chrome'])
+                : $loader->render((int) $claims['id'], (string) $claims['chrome'], (string) $claims['showtitle'], $levels, $lang === '*' ? null : $lang);
+        }
 
         $this->respond(['html' => $html] + $this->assets());
+    }
+
+    /** A form as the site renders it (static in the canvas: no script runs there). */
+    private function renderForm(int $id, array $levels, ?string $lang): string
+    {
+        $form = FormRepository::create()->findAvailable($id, $levels, $lang);
+
+        if (!$form) {
+            return '';
+        }
+
+        if ($form['css'] !== '') {
+            $this->app->getDocument()->getWebAssetManager()->addInlineStyle($form['css']);
+        }
+
+        return FormRenderer::render($form, 'preview', ['context' => 'com_trellis.preview']);
     }
 
     /** Stylesheets and scripts the render asked for, as absolute URLs, for the canvas to load. */

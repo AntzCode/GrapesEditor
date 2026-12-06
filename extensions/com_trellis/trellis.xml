@@ -41,7 +41,15 @@
 
 	<administration>
 		<menu>COM_TRELLIS</menu>
+		<submenu>
+			<menu link="option=com_trellis&amp;view=dashboard">COM_TRELLIS_SUBMENU_DASHBOARD</menu>
+			<menu link="option=com_trellis&amp;view=forms">COM_TRELLIS_SUBMENU_FORMS</menu>
+			<menu link="option=com_trellis&amp;view=submissions">COM_TRELLIS_SUBMENU_SUBMISSIONS</menu>
+		</submenu>
 		<files folder="administrator">
+			<filename>access.xml</filename>
+			<filename>config.xml</filename>
+			<folder>forms</folder>
 			<folder>language</folder>
 			<folder>services</folder>
 			<folder>sql</folder>

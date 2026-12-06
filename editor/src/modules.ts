@@ -15,40 +15,8 @@ export function registerModuleTypes(editor: Editor, data: ModulesData, api: Joom
   ];
   const byId = new Map(data.modules.map((m) => [String(m.id), m]));
 
-  const previewView = (request: (model: Component) => PreviewRequest | null, label: (model: Component) => string) => ({
-    init(this: any) {
-      this.listenTo(this.model, 'change:attributes', this.loadPreview);
-    },
-    onRender(this: any) {
-      this.loadPreview();
-    },
-    async loadPreview(this: any) {
-      const req = request(this.model);
-      const seq = (this._seq = (this._seq ?? 0) + 1);
-      if (!req) {
-        this.showPreview('', label(this.model), 'Choose a module in the settings panel.');
-        return;
-      }
-      this.showPreview('', label(this.model), 'Loading preview…');
-      try {
-        const result = await api.preview(req);
-        if (seq !== this._seq) {
-          return;
-        }
-        injectCanvasStyles(editor, result.styles, result.inlineStyles);
-        this.showPreview(result.html, label(this.model), result.html.trim() ? '' : 'This renders nothing for you here.');
-      } catch (e) {
-        this.showPreview('', label(this.model), `Preview failed: ${(e as Error).message}`);
-      }
-    },
-    showPreview(this: any, html: string, title: string, note: string) {
-      // Only the view's DOM changes: the model keeps no children, so the stored element stays empty.
-      this.el.innerHTML =
-        `<span class="trellis-preview__label">${escapeHtml(title)}</span>` +
-        (note ? `<span class="trellis-preview__note">${escapeHtml(note)}</span>` : '') +
-        `<div class="trellis-preview">${html}</div>`;
-    },
-  });
+  const modulePreview = (request: (model: Component) => PreviewRequest | null, label: (model: Component) => string) =>
+    previewView(editor, api, request, label, 'Choose a module in the settings panel.');
 
   dc.addType('trellis-module', {
     isComponent: (el) => (el.hasAttribute?.('data-trellis-module') ? { type: 'trellis-module' } : false),
@@ -79,7 +47,7 @@ export function registerModuleTypes(editor: Editor, data: ModulesData, api: Joom
         });
       },
     },
-    view: previewView(
+    view: modulePreview(
       (model) => {
         const a = model.getAttributes();
         const id = Number(a['data-trellis-module']);
@@ -115,7 +83,7 @@ export function registerModuleTypes(editor: Editor, data: ModulesData, api: Joom
         ],
       },
     },
-    view: previewView(
+    view: modulePreview(
       (model) => {
         const a = model.getAttributes();
         return a['data-trellis-position'] ? { type: 'position', position: a['data-trellis-position'], chrome: a['data-trellis-chrome'] || 'none' } : null;
@@ -154,6 +122,50 @@ export function addModuleBlocks(editor: Editor, data: ModulesData): void {
       },
     });
   }
+}
+
+/** A placeholder view that shows a static preview rendered by the site application. */
+export function previewView(
+editor: Editor,
+api: JoomlaApi,
+request: (model: Component) => PreviewRequest | null,
+label: (model: Component) => string,
+emptyNote: string,
+) {
+return {
+  init(this: any) {
+    this.listenTo(this.model, 'change:attributes', this.loadPreview);
+  },
+  onRender(this: any) {
+    this.loadPreview();
+  },
+  async loadPreview(this: any) {
+    const req = request(this.model);
+    const seq = (this._seq = (this._seq ?? 0) + 1);
+    if (!req) {
+      this.showPreview('', label(this.model), emptyNote);
+      return;
+    }
+    this.showPreview('', label(this.model), 'Loading preview…');
+    try {
+      const result = await api.preview(req);
+      if (seq !== this._seq) {
+        return;
+      }
+      injectCanvasStyles(editor, result.styles, result.inlineStyles);
+      this.showPreview(result.html, label(this.model), result.html.trim() ? '' : 'This renders nothing for you here.');
+    } catch (e) {
+      this.showPreview('', label(this.model), `Preview failed: ${(e as Error).message}`);
+    }
+  },
+  showPreview(this: any, html: string, title: string, note: string) {
+    // Only the view's DOM changes: the model keeps no children, so the stored element stays empty.
+    this.el.innerHTML =
+      `<span class="trellis-preview__label">${escapeHtml(title)}</span>` +
+      (note ? `<span class="trellis-preview__note">${escapeHtml(note)}</span>` : '') +
+      `<div class="trellis-preview">${html}</div>`;
+  },
+};
 }
 
 function moduleLabel(m: ModuleInfo): string {

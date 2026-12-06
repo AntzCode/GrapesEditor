@@ -19,6 +19,7 @@ use Joomla\CMS\Factory;
 use Joomla\Event\DispatcherInterface;
 use Joomla\Registry\Registry;
 use Trellis\Component\Trellis\Administrator\Service\DocumentStore;
+use Trellis\Component\Trellis\Administrator\Service\FormRepository;
 
 \defined('_JEXEC') or die;
 
@@ -35,6 +36,7 @@ final class TrellisEditorProvider extends AbstractEditorProvider
     /** Fields that open in the builder; everything else uses the fallback editor. */
     private const BUILDER_FIELDS = [
         'com_content' => ['jform[articletext]'],
+        'com_trellis' => ['jform[layout_html]'],
     ];
 
     public function __construct(
@@ -61,7 +63,8 @@ final class TrellisEditorProvider extends AbstractEditorProvider
         }
 
         $field = $this->fieldKey($name);
-        $state = $this->loadState($html);
+        $mode  = $this->application->getInput()->getCmd('option') === 'com_trellis' && $field === 'layout_html' ? 'form' : 'page';
+        $state = $mode === 'form' ? $this->loadFormState($html) : $this->loadState($html);
 
         $wa = $this->application->getDocument()->getWebAssetManager();
         $wa->registerAndUseStyle('plg_editors_trellis.editor', 'plg_editors_trellis/trellis-editor.css')
@@ -76,6 +79,7 @@ final class TrellisEditorProvider extends AbstractEditorProvider
         $this->application->getDocument()->addScriptOptions('plg_editors_trellis', [
             $id => [
                 'field'        => $field,
+                'mode'         => $mode,
                 'uuid'         => $state['uuid'],
                 'project'      => $state['project'],
                 'css'          => $state['css'],
@@ -88,6 +92,7 @@ final class TrellisEditorProvider extends AbstractEditorProvider
                 'token'        => Session::getFormToken(),
                 'endpoints'    => [
                     'modules' => 'index.php?option=com_trellis&task=builder.modules&format=json',
+                    'forms'   => 'index.php?option=com_trellis&task=builder.forms&format=json',
                     'sign'    => 'index.php?option=com_trellis&task=builder.sign&format=json',
                     'preview' => Uri::root() . 'index.php?option=com_trellis&task=preview.render&format=json',
                     'media'   => 'index.php?option=com_media&task=api.files&format=json',
@@ -169,6 +174,30 @@ final class TrellisEditorProvider extends AbstractEditorProvider
     }
 
     /**
+     * A form's layout: its builder project and CSS live in #__trellis_forms. The layout is only edited in the
+     * builder, so there is no drift check; without a project the editor rebuilds from the HTML, whose field
+     * placeholders carry their full definitions.
+     *
+     * @return array{uuid: ?string, project: ?array, css: ?string, fork: bool, drift: bool}
+     */
+    private function loadFormState(string $html): array
+    {
+        $state = ['uuid' => null, 'project' => null, 'css' => null, 'fork' => false, 'drift' => false];
+        $uuid  = DocumentStore::findUuids($html)[0] ?? null;
+        $form  = $uuid ? FormRepository::create()->findByUuid($uuid) : null;
+
+        if (!$form) {
+            return $state;
+        }
+
+        $state['uuid']    = $uuid;
+        $state['project'] = json_decode((string) $form->project_json, true) ?: null;
+        $state['css']     = $state['project'] ? null : (string) $form->css;
+
+        return $state;
+    }
+
+    /**
      * Filesystem adapters of the core local filesystem plugin ("local-images" and so on). Third-party
      * adapters (S3 and others) are a later addition (docs/05).
      *
@@ -191,7 +220,8 @@ final class TrellisEditorProvider extends AbstractEditorProvider
     /** Language of the item being edited, for module previews ("*" for all). */
     private function itemLanguage(): string
     {
-        $data = $this->application->getUserState('com_content.edit.article.data', []);
+        $key  = $this->application->getInput()->getCmd('option') === 'com_trellis' ? 'com_trellis.edit.form.data' : 'com_content.edit.article.data';
+        $data = $this->application->getUserState($key, []);
 
         return \is_array($data) && !empty($data['language']) ? (string) $data['language'] : '*';
     }
@@ -209,9 +239,24 @@ final class TrellisEditorProvider extends AbstractEditorProvider
         $urls = array_filter(array_map('trim', preg_split('/\R/', (string) $this->params->get('canvas_styles', ''))));
 
         if (!$urls) {
-            $template = $this->siteTemplate();
+            [$template, $style] = $this->siteTemplateStyle();
+            $base               = "media/templates/site/$template/css";
+            $candidates         = ["$base/template.min.css"];
 
-            foreach (["media/templates/site/$template/css/template.min.css", 'media/system/css/joomla-fontawesome.min.css'] as $path) {
+            // Cassiopeia-style templates keep their colours and fonts in per-style sheets (S3): without them,
+            // variables such as the primary colour are undefined and buttons render transparent.
+            foreach (['colorName', 'useFontScheme'] as $param) {
+                $sheet = preg_replace('/[^a-z0-9_-]/i', '', (string) $style->get($param, ''));
+
+                if ($sheet !== '' && $sheet !== '0') {
+                    $candidates[] = "$base/global/$sheet.min.css";
+                }
+            }
+
+            $candidates[] = "$base/user.css";
+            $candidates[] = 'media/system/css/joomla-fontawesome.min.css';
+
+            foreach ($candidates as $path) {
                 if (is_file(JPATH_ROOT . '/' . $path)) {
                     $urls[] = $path;
                 }
@@ -219,6 +264,7 @@ final class TrellisEditorProvider extends AbstractEditorProvider
         }
 
         $urls[] = 'media/plg_content_trellis/css/trellis.css';
+        $urls[] = 'media/com_trellis/css/forms.css';
         $root   = Uri::root();
 
         return array_values(array_map(
@@ -227,16 +273,21 @@ final class TrellisEditorProvider extends AbstractEditorProvider
         ));
     }
 
-    private function siteTemplate(): string
+    /** @return array{0: string, 1: Registry} The default site template and its style parameters. */
+    private function siteTemplateStyle(): array
     {
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
         $query = $db->getQuery(true)
-            ->select($db->quoteName('template'))
+            ->select($db->quoteName(['template', 'params']))
             ->from($db->quoteName('#__template_styles'))
             ->where($db->quoteName('client_id') . ' = 0')
             ->where($db->quoteName('home') . ' = ' . $db->quote('1'));
+        $row = $db->setQuery($query)->loadObject();
 
-        return preg_replace('/[^a-z0-9_-]/i', '', (string) $db->setQuery($query)->loadResult()) ?: 'cassiopeia';
+        return [
+            preg_replace('/[^a-z0-9_-]/i', '', (string) ($row->template ?? '')) ?: 'cassiopeia',
+            new Registry($row->params ?? '{}'),
+        ];
     }
 
     private function displayFallback(string $name, string $content, array $attributes, array $params): string

@@ -24,8 +24,14 @@ export interface PreviewResult {
   inlineStyles: string[];
 }
 
+export interface FormInfo {
+  id: number;
+  title: string;
+  published: boolean;
+}
+
 export interface PreviewRequest {
-  type: 'module' | 'position';
+  type: 'module' | 'position' | 'form';
   id?: number;
   position?: string;
   chrome: string;
@@ -38,6 +44,10 @@ export class JoomlaApi {
 
   async modules(): Promise<ModulesData> {
     return this.adminGet<ModulesData>(this.opts.endpoints.modules);
+  }
+
+  async forms(): Promise<FormInfo[]> {
+    return this.adminGet<FormInfo[]>(this.opts.endpoints.forms);
   }
 
   async preview(req: PreviewRequest): Promise<PreviewResult> {

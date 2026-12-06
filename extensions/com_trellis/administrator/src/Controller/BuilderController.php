@@ -12,6 +12,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Response\JsonResponse;
 use Joomla\Database\DatabaseInterface;
+use Trellis\Component\Trellis\Administrator\Service\FormRepository;
 use Trellis\Component\Trellis\Administrator\Service\ModuleLoader;
 use Trellis\Component\Trellis\Administrator\Service\PreviewToken;
 
@@ -36,6 +37,14 @@ class BuilderController extends BaseController
         ]);
     }
 
+    /** Forms for the page builder's "Joomla forms" blocks. */
+    public function forms(): void
+    {
+        $this->checkToken('get');
+
+        $this->respond(FormRepository::create()->listForBuilder());
+    }
+
     /** A signed token for the site preview renderer, carrying this user's access levels. */
     public function sign(): void
     {
@@ -44,7 +53,7 @@ class BuilderController extends BaseController
         $user   = $this->app->getIdentity();
         $type   = $this->input->getCmd('type', 'module');
         $claims = [
-            'type'      => \in_array($type, ['module', 'position'], true) ? $type : 'module',
+            'type'      => \in_array($type, ['module', 'position', 'form'], true) ? $type : 'module',
             'id'        => $this->input->getInt('id'),
             'position'  => $this->input->getCmd('position', ''),
             'chrome'    => $this->input->getCmd('chrome', 'none'),

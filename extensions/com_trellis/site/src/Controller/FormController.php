@@ -78,7 +78,8 @@ class FormController extends BaseController
             return;
         }
 
-        $store = ($form['settings']['store'] ?? true) !== false;
+        // "0"/false from the admin form means off; anything else (including unset) stores.
+        $store = filter_var($form['settings']['store'] ?? true, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true;
         $id    = 0;
 
         if ($store) {

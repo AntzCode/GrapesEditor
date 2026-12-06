@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+	<fieldset name="general">
+		<field name="id" type="hidden" default="0" readonly="true"/>
+		<field name="title" type="text" label="JGLOBAL_TITLE" required="true" maxlength="255" class="input-xxlarge input-large-text"/>
+		<field name="alias" type="text" label="JFIELD_ALIAS_LABEL" hint="JFIELD_ALIAS_PLACEHOLDER"/>
+		<!-- The builder in form mode; the layout is filtered like article text for the saving user's groups. -->
+		<field name="layout_html" type="editor" editor="trellis" buttons="false" label="COM_TRELLIS_FORM_LAYOUT"
+			filter="\Joomla\CMS\Component\ComponentHelper::filterText"/>
+	</fieldset>
+	<fieldset name="publishing">
+		<field name="state" type="list" label="JSTATUS" default="1" validate="options" class="form-select-color-state">
+			<option value="1">JPUBLISHED</option>
+			<option value="0">JUNPUBLISHED</option>
+		</field>
+		<field name="access" type="accesslevel" label="JFIELD_ACCESS_LABEL" default="1" filter="integer" validate="options"/>
+		<field name="language" type="contentlanguage" label="JFIELD_LANGUAGE_LABEL" default="*">
+			<option value="*">JALL</option>
+		</field>
+	</fieldset>
+	<fields name="settings">
+		<fieldset name="aftersubmit">
+			<field name="message" type="textarea" rows="4" label="COM_TRELLIS_FORM_SETTINGS_MESSAGE" description="COM_TRELLIS_FORM_SETTINGS_MESSAGE_DESC" filter="safehtml"/>
+		</fieldset>
+		<fields name="email">
+			<fieldset name="email">
+				<field name="to" type="email" label="COM_TRELLIS_FORM_SETTINGS_EMAIL_TO" description="COM_TRELLIS_FORM_SETTINGS_EMAIL_TO_DESC" validate="email"/>
+				<field name="subject" type="text" label="COM_TRELLIS_FORM_SETTINGS_EMAIL_SUBJECT" description="COM_TRELLIS_FORM_SETTINGS_EMAIL_SUBJECT_DESC" default="New submission: {form.title}"/>
+				<field name="replyto" type="text" label="COM_TRELLIS_FORM_SETTINGS_EMAIL_REPLYTO" description="COM_TRELLIS_FORM_SETTINGS_EMAIL_REPLYTO_DESC" filter="cmd"/>
+			</fieldset>
+		</fields>
+		<fieldset name="storage">
+			<field name="store" type="radio" layout="joomla.form.field.radio.switcher" label="COM_TRELLIS_FORM_SETTINGS_STORE" default="1" filter="integer">
+				<option value="0">JNO</option>
+				<option value="1">JYES</option>
+			</field>
+		</fieldset>
+	</fields>
+</form>

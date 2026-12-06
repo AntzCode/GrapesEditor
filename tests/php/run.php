@@ -8,6 +8,7 @@
 define('_JEXEC', 1);
 
 require __DIR__ . '/../../extensions/com_trellis/administrator/src/Service/FormSchema.php';
+require __DIR__ . '/../../extensions/com_trellis/administrator/src/Service/FormLayout.php';
 
 $failures = 0;
 $count    = 0;

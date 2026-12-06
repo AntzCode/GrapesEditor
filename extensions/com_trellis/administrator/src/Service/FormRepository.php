@@ -27,13 +27,14 @@ final class FormRepository
     }
 
     /**
-     * A form the current visitor may see and submit: published, in their view levels and language.
+     * A form the current visitor may see and submit: published, in their view levels and language
+     * (null: any language, for builder previews).
      *
      * @param  int[]  $levels
      *
      * @return array{id: int, uuid: string, title: string, schema: FormSchema, schema_version: int, layout_html: string, css: string, settings: array<string, mixed>, language: string}|null
      */
-    public function findAvailable(int $id, array $levels, string $language): ?array
+    public function findAvailable(int $id, array $levels, ?string $language): ?array
     {
         $query = $this->db->getQuery(true)
             ->select($this->db->quoteName(['id', 'uuid', 'title', 'state', 'access', 'language', 'schema_json', 'schema_version', 'layout_html', 'css', 'settings_json']))
@@ -47,7 +48,7 @@ final class FormRepository
             return null;
         }
 
-        if ($row->language !== '*' && $row->language !== $language) {
+        if ($language !== null && $row->language !== '*' && $row->language !== $language) {
             return null;
         }
 
@@ -64,6 +65,37 @@ final class FormRepository
             'settings'       => \is_array($settings) ? $settings : [],
             'language'       => (string) $row->language,
         ];
+    }
+
+    /**
+     * Forms for the builder's block panel.
+     *
+     * @return array<int, array{id: int, title: string, published: bool}>
+     */
+    public function listForBuilder(): array
+    {
+        $query = $this->db->getQuery(true)
+            ->select($this->db->quoteName(['id', 'title', 'state']))
+            ->from($this->db->quoteName('#__trellis_forms'))
+            ->where($this->db->quoteName('state') . ' IN (0, 1)')
+            ->order($this->db->quoteName('title'));
+
+        return array_map(
+            static fn (object $r) => ['id' => (int) $r->id, 'title' => (string) $r->title, 'published' => (int) $r->state === 1],
+            $this->db->setQuery($query)->loadObjectList()
+        );
+    }
+
+    /** The builder state of a form's layout, by its document UUID. */
+    public function findByUuid(string $uuid): ?object
+    {
+        $query = $this->db->getQuery(true)
+            ->select($this->db->quoteName(['id', 'uuid', 'project_json', 'css', 'language']))
+            ->from($this->db->quoteName('#__trellis_forms'))
+            ->where($this->db->quoteName('uuid') . ' = :uuid')
+            ->bind(':uuid', $uuid);
+
+        return $this->db->setQuery($query)->loadObject() ?: null;
     }
 
     /**

@@ -8,6 +8,7 @@ import { JoomlaApi, type ModulesData } from './joomla-api';
 import { addModuleBlocks, registerModuleTypes } from './modules';
 import { registerLinks } from './links';
 import { registerMedia } from './media';
+import { addFieldBlocks, registerFieldTypes, registerFormBlock } from './forms';
 
 const SYNC_DELAY = 250;
 
@@ -47,10 +48,19 @@ class TrellisEditorElement extends HTMLElement {
 
     this.uuid = !opts.uuid || opts.fork ? newUuid() : opts.uuid;
     const api = new JoomlaApi(opts);
-    const modules: Promise<ModulesData> = api.modules().catch((e) => {
-      console.warn('[trellis] module list unavailable:', e);
-      return { modules: [], positions: [], chromes: ['none'] };
-    });
+    const formMode = opts.mode === 'form';
+    const modules: Promise<ModulesData> = formMode
+      ? Promise.resolve({ modules: [], positions: [], chromes: ['none'] })
+      : api.modules().catch((e) => {
+          console.warn('[trellis] module list unavailable:', e);
+          return { modules: [], positions: [], chromes: ['none'] };
+        });
+    const forms = formMode
+      ? Promise.resolve([])
+      : api.forms().catch((e) => {
+          console.warn('[trellis] form list unavailable:', e);
+          return [];
+        });
 
     this.editor = createEditor(mount, opts);
     registerLinks(this.editor, opts.token);
@@ -63,9 +73,17 @@ class TrellisEditorElement extends HTMLElement {
 
     this.editor.onReady(async () => {
       // Module types must exist before the content is parsed, so placeholders become module components.
-      const data = await modules;
-      registerModuleTypes(this.editor!, data, api);
-      addModuleBlocks(this.editor!, data);
+      if (formMode) {
+        // Forms are a single page of fields and content: no modules, read more or nested forms.
+        registerFieldTypes(this.editor!);
+        addFieldBlocks(this.editor!);
+        this.editor!.Blocks.remove('t-readmore');
+      } else {
+        const data = await modules;
+        registerModuleTypes(this.editor!, data, api);
+        addModuleBlocks(this.editor!, data);
+        registerFormBlock(this.editor!, await forms, api);
+      }
 
       loadContent(this.editor!, opts, html);
       this.editor!.UndoManager.clear();
@@ -87,6 +105,16 @@ class TrellisEditorElement extends HTMLElement {
 
     this.decorator = new TrellisDecorator(this, 'trellis', id);
     JoomlaEditor.register(this.decorator);
+
+    // The builder's panels live inside Joomla's edit form: Enter in a panel input (trait, style, asset
+    // search) must commit that value, not submit the page.
+    this.addEventListener('keydown', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (e.key === 'Enter' && target instanceof HTMLInputElement) {
+        e.preventDefault();
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
 
     // Flush before Joomla submits the form: on submit, and as soon as a toolbar button is pressed.
     this.closest('form')?.addEventListener('submit', () => this.sync(), true);

@@ -14,13 +14,16 @@ export interface TrellisOptions {
   version: string;
   language: string;
   token: string;
-  endpoints: { modules: string; sign: string; preview: string; media: string };
+  endpoints: { modules: string; forms: string; sign: string; preview: string; media: string };
+  /** "page" for articles; "form" when editing a com_trellis form's layout. */
+  mode: 'page' | 'form';
   mediaAdapters: string[];
 }
 
 /** CSS that only exists inside the canvas, to make editor-only markers visible. */
 const CANVAS_CSS = `
 * { box-sizing: border-box; }
+.trellis-field__preview { pointer-events: none; }
 body { margin: 0; padding: 1rem; min-height: 100vh; }
 hr#system-readmore { border: 0; border-top: 2px dashed #c00; margin: 2rem 0; position: relative; overflow: visible; }
 hr#system-readmore::after { content: "Read more"; position: absolute; top: -0.8em; left: 50%; transform: translateX(-50%);

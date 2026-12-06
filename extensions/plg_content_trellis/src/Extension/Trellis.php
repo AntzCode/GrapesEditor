@@ -245,7 +245,20 @@ final class Trellis extends CMSPlugin implements SubscriberInterface
     {
         $item = $event->getItem();
 
-        if (!isset($item->text) || !\is_string($item->text) || !str_contains($item->text, 'data-trellis-')) {
+        if (!isset($item->text) || !\is_string($item->text)) {
+            return;
+        }
+
+        // {trellis-form 5} in any content (TinyMCE articles, custom modules) is a form placeholder too.
+        if (str_contains($item->text, '{trellis-form')) {
+            $item->text = preg_replace(
+                '#(?:<p>\s*)?\{trellis-form\s+(\d+)\s*\}(?:\s*</p>)?#',
+                '<div class="trellis-form" data-trellis-form="$1"></div>',
+                $item->text
+            );
+        }
+
+        if (!str_contains($item->text, 'data-trellis-')) {
             return;
         }
 
