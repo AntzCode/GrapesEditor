@@ -1,6 +1,6 @@
 <?php
 
-use Trellis\Component\Trellis\Administrator\Service\FormSchema;
+use AntzCode\Component\GjsBuilder\Administrator\Service\FormSchema;
 
 $schema = new FormSchema([
     'fields' => [

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { adminLogin, articleIdFromUrl, cacheDir, clearCache, newArticle, save, setCaching, setPageCache, sql, withEditor } from './helpers';
 
 /**
- * Spike S7 (docs/13): Trellis output under Joomla caching. A cache hit skips onContentPrepare, so the
+ * Spike S7 (docs/13): Grapes Builder output under Joomla caching. A cache hit skips onContentPrepare, so the
  * document CSS (an inline WebAsset style) and module output must come back from the cache.
  */
 test.describe.configure({ mode: 'serial' });
@@ -24,7 +24,7 @@ test.beforeAll(async ({ browser }) => {
   await newArticle(page, `S7 cache ${run}`);
   await withEditor(page, new Function('editor', `
     editor.addComponents('<h2 class="s7-heading">Cached ${run}</h2>');
-    editor.addComponents({ type: 'trellis-module', attributes: { 'data-trellis-module': '${moduleId}', 'data-trellis-chrome': 'none', 'data-trellis-showtitle': 'inherit' } });
+    editor.addComponents({ type: 'gjsbuilder-module', attributes: { 'data-gjsbuilder-module': '${moduleId}', 'data-gjsbuilder-chrome': 'none', 'data-gjsbuilder-showtitle': 'inherit' } });
     const h = editor.getWrapper().find('h2')[0];
     editor.select(h);
     editor.getSelectedToStyle().addStyle({ color: 'rgb(0, 120, 0)' });
@@ -32,8 +32,8 @@ test.beforeAll(async ({ browser }) => {
   await page.locator('#jform_state').selectOption('1');
   await save(page);
   articleId = articleIdFromUrl(page);
-  const [[uuid]] = sql(`SELECT uuid FROM jos_trellis_documents WHERE item_id = ${articleId} AND context = 'com_content.article'`);
-  scope = `trellis-d-${uuid.replace(/-/g, '').slice(0, 8)}`;
+  const [[uuid]] = sql(`SELECT uuid FROM jos_gjsbuilder_documents WHERE item_id = ${articleId} AND context = 'com_content.article'`);
+  scope = `gjsbuilder-d-${uuid.replace(/-/g, '').slice(0, 8)}`;
   await page.close();
 });
 
@@ -65,18 +65,18 @@ async function twoGuestHits(request: APIRequestContext): Promise<string[]> {
   return bodies;
 }
 
-function expectTrellisOutput(body: string, moduleText = `Module ${run}`): void {
+function expectGjsBuilderOutput(body: string, moduleText = `Module ${run}`): void {
   expect(body, 'document CSS').toMatch(new RegExp(`\\.${scope}[^{]*\\{[^}]*color:\\s*rgb\\(0,\\s*120,\\s*0\\)`));
   expect(body, 'module output').toContain(`<p class="s7-module">${moduleText}</p>`);
-  expect(body, 'base stylesheet').toContain('plg_content_trellis/css/trellis');
+  expect(body, 'base stylesheet').toContain('plg_content_gjsbuilder/css/gjsbuilder');
 }
 
 test('no caching (baseline)', async ({ request }) => {
   await setCaching(0);
   clearCache();
   const [first, second] = await twoGuestHits(request);
-  expectTrellisOutput(first);
-  expectTrellisOutput(second, `Changed ${run}`);
+  expectGjsBuilderOutput(first);
+  expectGjsBuilderOutput(second, `Changed ${run}`);
 });
 
 test('conservative caching: the second hit comes from the com_content view cache', async ({ request }) => {
@@ -85,7 +85,7 @@ test('conservative caching: the second hit comes from the com_content view cache
   const bodies = await twoGuestHits(request);
   expect(existsSync(resolve(cacheDir, 'com_content')), 'view cache written').toBe(true);
   for (const body of bodies) {
-    expectTrellisOutput(body);
+    expectGjsBuilderOutput(body);
   }
 });
 
@@ -96,6 +96,6 @@ test('System - Page Cache: the second hit is the cached page', async ({ request 
   const bodies = await twoGuestHits(request);
   expect(existsSync(resolve(cacheDir, 'page')), 'page cache written').toBe(true);
   for (const body of bodies) {
-    expectTrellisOutput(body);
+    expectGjsBuilderOutput(body);
   }
 });

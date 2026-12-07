@@ -4,7 +4,7 @@ import { escapeHtml } from './modules';
 /**
  * Joomla links (docs/04). Internal links are stored as non-SEF URLs (index.php?Itemid=N, or the article's
  * route), which core plg_system_sef turns into SEF URLs on output. The picked item is kept in
- * data-trellis-link ("menu:101") and data-trellis-link-title, so the editor can show it by name.
+ * data-gjsbuilder-link ("menu:101") and data-gjsbuilder-link-title, so the editor can show it by name.
  */
 
 export interface Picked {
@@ -44,11 +44,11 @@ export function pickFromModal(url: string, token: string, title: string): Promis
     w.JoomlaExpectingPostMessage = true;
 
     const dialog = document.createElement('dialog');
-    dialog.className = 'trellis-dialog';
+    dialog.className = 'gjsbuilder-dialog';
     dialog.innerHTML =
-      `<div class="trellis-dialog__head"><strong>${escapeHtml(title)}</strong>` +
+      `<div class="gjsbuilder-dialog__head"><strong>${escapeHtml(title)}</strong>` +
       `<button type="button" class="btn btn-secondary btn-sm" data-close>Close</button></div>` +
-      `<iframe class="trellis-dialog__frame" src="${escapeHtml(`${url}&${token}=1`)}"></iframe>`;
+      `<iframe class="gjsbuilder-dialog__frame" src="${escapeHtml(`${url}&${token}=1`)}"></iframe>`;
 
     const finish = (result: Picked | null) => {
       window.removeEventListener('message', onMessage);
@@ -73,7 +73,7 @@ export function pickFromModal(url: string, token: string, title: string): Promis
     dialog.querySelector('[data-close]')?.addEventListener('click', () => finish(null));
     dialog.addEventListener('cancel', () => finish(null));
     // Inside the builder's fullscreen overlay, so the dialog stacks above it.
-    (document.querySelector('trellis-editor.trellis-editor--fullscreen') ?? document.body).append(dialog);
+    (document.querySelector('gjsbuilder-editor.gjsbuilder-editor--fullscreen') ?? document.body).append(dialog);
     dialog.showModal();
   });
 }
@@ -84,8 +84,8 @@ export function applyPicked(component: Component, kind: string, picked: Picked):
   const uri = picked.uri.startsWith('index.php?') ? picked.uri : def?.uri(picked.id) ?? picked.uri;
   component.addAttributes({
     href: uri,
-    'data-trellis-link': `${kind}:${picked.id}`,
-    'data-trellis-link-title': picked.title,
+    'data-gjsbuilder-link': `${kind}:${picked.id}`,
+    'data-gjsbuilder-link-title': picked.title,
   });
 }
 
@@ -99,14 +99,14 @@ export function safeHref(value: string): string {
 }
 
 export function registerLinks(editor: Editor, token: string): void {
-  editor.Traits.addType('trellis-link', {
+  editor.Traits.addType('gjsbuilder-link', {
     createInput({ component }: { component: Component }) {
       const el = document.createElement('div');
-      el.className = 'trellis-link-trait';
+      el.className = 'gjsbuilder-link-trait';
       el.innerHTML =
-        `<input type="text" class="trellis-link-trait__href" placeholder="https://… or pick below">` +
-        `<div class="trellis-link-trait__picked"></div>` +
-        `<div class="trellis-link-trait__buttons">` +
+        `<input type="text" class="gjsbuilder-link-trait__href" placeholder="https://… or pick below">` +
+        `<div class="gjsbuilder-link-trait__picked"></div>` +
+        `<div class="gjsbuilder-link-trait__buttons">` +
         PICKERS.map((p) => `<button type="button" data-kind="${p.kind}">${escapeHtml(p.label)}…</button>`).join('') +
         `</div>`;
 
@@ -123,9 +123,9 @@ export function registerLinks(editor: Editor, token: string): void {
       return el;
     },
     onEvent({ elInput, component }: { elInput: HTMLElement; component: Component }) {
-      const input = elInput.querySelector<HTMLInputElement>('.trellis-link-trait__href')!;
+      const input = elInput.querySelector<HTMLInputElement>('.gjsbuilder-link-trait__href')!;
       // Typing a URL by hand replaces any picked item.
-      component.removeAttributes(['data-trellis-link', 'data-trellis-link-title']);
+      component.removeAttributes(['data-gjsbuilder-link', 'data-gjsbuilder-link-title']);
       component.addAttributes({ href: safeHref(input.value) });
       showPicked(elInput, component);
     },
@@ -135,7 +135,7 @@ export function registerLinks(editor: Editor, token: string): void {
   });
 
   const linkTraits = [
-    { type: 'trellis-link', name: 'href', label: 'Link' },
+    { type: 'gjsbuilder-link', name: 'href', label: 'Link' },
     {
       type: 'select',
       name: 'target',
@@ -161,10 +161,10 @@ export function registerLinks(editor: Editor, token: string): void {
 
 function showPicked(el: HTMLElement, component: Component): void {
   const a = component.getAttributes();
-  const input = el.querySelector<HTMLInputElement>('.trellis-link-trait__href')!;
-  const picked = el.querySelector<HTMLElement>('.trellis-link-trait__picked')!;
+  const input = el.querySelector<HTMLInputElement>('.gjsbuilder-link-trait__href')!;
+  const picked = el.querySelector<HTMLElement>('.gjsbuilder-link-trait__picked')!;
   input.value = a.href ?? '';
-  const [kind] = String(a['data-trellis-link'] ?? '').split(':');
+  const [kind] = String(a['data-gjsbuilder-link'] ?? '').split(':');
   const def = PICKERS.find((p) => p.kind === kind);
-  picked.textContent = def && a['data-trellis-link-title'] ? `${def.label}: ${a['data-trellis-link-title']}` : '';
+  picked.textContent = def && a['data-gjsbuilder-link-title'] ? `${def.label}: ${a['data-gjsbuilder-link-title']}` : '';
 }

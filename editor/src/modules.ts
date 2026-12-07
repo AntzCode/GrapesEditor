@@ -3,7 +3,7 @@ import type { JoomlaApi, ModuleInfo, ModulesData, PreviewRequest } from './jooml
 
 /**
  * Joomla module and module position blocks (docs/06). The stored element is an empty placeholder that
- * plg_content_trellis renders on the site; the canvas shows a static preview rendered by the site app.
+ * plg_content_gjsbuilder renders on the site; the canvas shows a static preview rendered by the site app.
  */
 export function registerModuleTypes(editor: Editor, data: ModulesData, api: JoomlaApi): void {
   const dc = editor.Components;
@@ -18,77 +18,77 @@ export function registerModuleTypes(editor: Editor, data: ModulesData, api: Joom
   const modulePreview = (request: (model: Component) => PreviewRequest | null, label: (model: Component) => string) =>
     previewView(editor, api, request, label, 'Choose a module in the settings panel.');
 
-  dc.addType('trellis-module', {
-    isComponent: (el) => (el.hasAttribute?.('data-trellis-module') ? { type: 'trellis-module' } : false),
+  dc.addType('gjsbuilder-module', {
+    isComponent: (el) => (el.hasAttribute?.('data-gjsbuilder-module') ? { type: 'gjsbuilder-module' } : false),
     model: {
       defaults: {
         name: 'Module',
         tagName: 'div',
-        classes: ['trellis-module'],
+        classes: ['gjsbuilder-module'],
         droppable: false,
         editable: false,
-        attributes: { 'data-trellis-module': '', 'data-trellis-chrome': 'none', 'data-trellis-showtitle': 'inherit' },
+        attributes: { 'data-gjsbuilder-module': '', 'data-gjsbuilder-chrome': 'none', 'data-gjsbuilder-showtitle': 'inherit' },
         traits: [
           {
             type: 'select',
-            name: 'data-trellis-module',
+            name: 'data-gjsbuilder-module',
             label: 'Module',
             options: [{ id: '', label: '- Choose -' }, ...data.modules.map((m) => ({ id: String(m.id), label: moduleLabel(m) }))],
           },
-          { type: 'select', name: 'data-trellis-chrome', label: 'Chrome', options: chromeOptions },
-          { type: 'select', name: 'data-trellis-showtitle', label: 'Title', options: titleOptions },
+          { type: 'select', name: 'data-gjsbuilder-chrome', label: 'Chrome', options: chromeOptions },
+          { type: 'select', name: 'data-gjsbuilder-showtitle', label: 'Title', options: titleOptions },
         ],
       },
       init(this: Component) {
         // Keep the title hint in step with the chosen module (docs/06: only a hint for the editor).
-        this.on('change:attributes:data-trellis-module', () => {
-          const m = byId.get(String(this.getAttributes()['data-trellis-module']));
-          this.addAttributes({ 'data-trellis-title': m?.title ?? '' });
+        this.on('change:attributes:data-gjsbuilder-module', () => {
+          const m = byId.get(String(this.getAttributes()['data-gjsbuilder-module']));
+          this.addAttributes({ 'data-gjsbuilder-title': m?.title ?? '' });
         });
       },
     },
     view: modulePreview(
       (model) => {
         const a = model.getAttributes();
-        const id = Number(a['data-trellis-module']);
-        return id ? { type: 'module', id, chrome: a['data-trellis-chrome'] || 'none', showtitle: a['data-trellis-showtitle'] } : null;
+        const id = Number(a['data-gjsbuilder-module']);
+        return id ? { type: 'module', id, chrome: a['data-gjsbuilder-chrome'] || 'none', showtitle: a['data-gjsbuilder-showtitle'] } : null;
       },
       (model) => {
         const a = model.getAttributes();
-        const m = byId.get(String(a['data-trellis-module']));
+        const m = byId.get(String(a['data-gjsbuilder-module']));
         const override = m?.style ? ` · module style ${m.style} overrides chrome` : '';
         return m ? `Module: ${m.title} (${m.module})${override}` : 'Module';
       },
     ) as never,
   });
 
-  dc.addType('trellis-position', {
-    isComponent: (el) => (el.hasAttribute?.('data-trellis-position') ? { type: 'trellis-position' } : false),
+  dc.addType('gjsbuilder-position', {
+    isComponent: (el) => (el.hasAttribute?.('data-gjsbuilder-position') ? { type: 'gjsbuilder-position' } : false),
     model: {
       defaults: {
         name: 'Module position',
         tagName: 'div',
-        classes: ['trellis-position'],
+        classes: ['gjsbuilder-position'],
         droppable: false,
         editable: false,
-        attributes: { 'data-trellis-position': '', 'data-trellis-chrome': 'none' },
+        attributes: { 'data-gjsbuilder-position': '', 'data-gjsbuilder-chrome': 'none' },
         traits: [
           {
             type: 'select',
-            name: 'data-trellis-position',
+            name: 'data-gjsbuilder-position',
             label: 'Position',
             options: [{ id: '', label: '- Choose -' }, ...data.positions.map((p) => ({ id: p, label: p }))],
           },
-          { type: 'select', name: 'data-trellis-chrome', label: 'Chrome', options: chromeOptions },
+          { type: 'select', name: 'data-gjsbuilder-chrome', label: 'Chrome', options: chromeOptions },
         ],
       },
     },
     view: modulePreview(
       (model) => {
         const a = model.getAttributes();
-        return a['data-trellis-position'] ? { type: 'position', position: a['data-trellis-position'], chrome: a['data-trellis-chrome'] || 'none' } : null;
+        return a['data-gjsbuilder-position'] ? { type: 'position', position: a['data-gjsbuilder-position'], chrome: a['data-gjsbuilder-chrome'] || 'none' } : null;
       },
-      (model) => `Position: ${model.getAttributes()['data-trellis-position'] || '(none)'}`,
+      (model) => `Position: ${model.getAttributes()['data-gjsbuilder-position'] || '(none)'}`,
     ) as never,
   });
 }
@@ -98,26 +98,26 @@ export function addModuleBlocks(editor: Editor, data: ModulesData): void {
   const icon =
     '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/></svg>';
 
-  bm.add('trellis-position', {
+  bm.add('gjsbuilder-position', {
     label: 'Module position',
     category: 'Joomla',
     media: icon,
-    content: { type: 'trellis-position' },
+    content: { type: 'gjsbuilder-position' },
   });
 
   for (const m of data.modules) {
-    bm.add(`trellis-module-${m.id}`, {
-      label: `${escapeHtml(m.title)}<small class="trellis-block__meta">${escapeHtml(m.module.replace(/^mod_/, ''))}${m.published ? '' : ' · unpublished'}</small>`,
+    bm.add(`gjsbuilder-module-${m.id}`, {
+      label: `${escapeHtml(m.title)}<small class="gjsbuilder-block__meta">${escapeHtml(m.module.replace(/^mod_/, ''))}${m.published ? '' : ' · unpublished'}</small>`,
       category: 'Joomla modules',
       media: icon,
       attributes: { title: `${m.title} (${m.module}, ${m.position || 'no position'}, ${m.access})` },
       content: {
-        type: 'trellis-module',
+        type: 'gjsbuilder-module',
         attributes: {
-          'data-trellis-module': String(m.id),
-          'data-trellis-chrome': 'none',
-          'data-trellis-showtitle': 'inherit',
-          'data-trellis-title': m.title,
+          'data-gjsbuilder-module': String(m.id),
+          'data-gjsbuilder-chrome': 'none',
+          'data-gjsbuilder-showtitle': 'inherit',
+          'data-gjsbuilder-title': m.title,
         },
       },
     });
@@ -161,9 +161,9 @@ return {
   showPreview(this: any, html: string, title: string, note: string) {
     // Only the view's DOM changes: the model keeps no children, so the stored element stays empty.
     this.el.innerHTML =
-      `<span class="trellis-preview__label">${escapeHtml(title)}</span>` +
-      (note ? `<span class="trellis-preview__note">${escapeHtml(note)}</span>` : '') +
-      `<div class="trellis-preview">${html}</div>`;
+      `<span class="gjsbuilder-preview__label">${escapeHtml(title)}</span>` +
+      (note ? `<span class="gjsbuilder-preview__note">${escapeHtml(note)}</span>` : '') +
+      `<div class="gjsbuilder-preview">${html}</div>`;
   },
 };
 }
@@ -178,19 +178,19 @@ function injectCanvasStyles(editor: Editor, urls: string[], inline: string[]): v
     return;
   }
   for (const url of urls) {
-    if (!doc.head.querySelector(`link[data-trellis-preview="${CSS.escape(url)}"]`)) {
+    if (!doc.head.querySelector(`link[data-gjsbuilder-preview="${CSS.escape(url)}"]`)) {
       const link = doc.createElement('link');
       link.rel = 'stylesheet';
       link.href = url;
-      link.dataset.trellisPreview = url;
+      link.dataset.gjsbuilderPreview = url;
       doc.head.append(link);
     }
   }
   for (const css of inline) {
     const key = String(hash(css));
-    if (!doc.head.querySelector(`style[data-trellis-preview="${key}"]`)) {
+    if (!doc.head.querySelector(`style[data-gjsbuilder-preview="${key}"]`)) {
       const style = doc.createElement('style');
-      style.dataset.trellisPreview = key;
+      style.dataset.gjsbuilderPreview = key;
       style.textContent = css;
       doc.head.append(style);
     }

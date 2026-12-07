@@ -2,7 +2,7 @@ import grapesjs, { type Component, type CssRule, type Editor } from 'grapesjs';
 import { registerBlocks } from './blocks';
 import { buildScopedCss, explicitBooleans, unscopeCss, wrapParts, type RuleParts } from './document';
 
-export interface TrellisOptions {
+export interface GjsBuilderOptions {
   field: string;
   uuid: string | null;
   project: Record<string, unknown> | null;
@@ -15,9 +15,9 @@ export interface TrellisOptions {
   language: string;
   token: string;
   endpoints: { modules: string; forms: string; sign: string; preview: string; media: string };
-  /** "page" for articles; "form" when editing a com_trellis form's layout. */
+  /** "page" for articles; "form" when editing a com_gjsbuilder form's layout. */
   mode: 'page' | 'form';
-  /** com_trellis "trellis.code": may add raw HTML blocks. */
+  /** com_gjsbuilder "gjsbuilder.code": may add raw HTML blocks. */
   canCode: boolean;
   mediaAdapters: string[];
 }
@@ -25,23 +25,23 @@ export interface TrellisOptions {
 /** CSS that only exists inside the canvas, to make editor-only markers visible. */
 const CANVAS_CSS = `
 * { box-sizing: border-box; }
-.trellis-field__preview { pointer-events: none; }
+.gjsbuilder-field__preview { pointer-events: none; }
 body { margin: 0; padding: 1rem; min-height: 100vh; }
 hr#system-readmore { border: 0; border-top: 2px dashed #c00; margin: 2rem 0; position: relative; overflow: visible; }
 hr#system-readmore::after { content: "Read more"; position: absolute; top: -0.8em; left: 50%; transform: translateX(-50%);
   background: #fff; color: #c00; font: 12px/1.6 system-ui, sans-serif; padding: 0 .5em; }
 .t-col:empty, .t-container:empty, .t-section:empty { min-height: 4rem; outline: 1px dashed #bbb; }
 .t-spacer { outline: 1px dashed #ddd; }
-.trellis-module, .trellis-position { position: relative; min-height: 3rem; outline: 1px dashed #7a5af8; outline-offset: 2px; }
-.trellis-preview { pointer-events: none; }
-.trellis-preview__label { display: block; font: 11px/1.8 system-ui, sans-serif; color: #5b3fd6; background: #f1edff; padding: 0 .5em; }
-.trellis-preview__note { display: block; font: italic 12px/1.6 system-ui, sans-serif; color: #666; padding: .5em; }
+.gjsbuilder-module, .gjsbuilder-position { position: relative; min-height: 3rem; outline: 1px dashed #7a5af8; outline-offset: 2px; }
+.gjsbuilder-preview { pointer-events: none; }
+.gjsbuilder-preview__label { display: block; font: 11px/1.8 system-ui, sans-serif; color: #5b3fd6; background: #f1edff; padding: 0 .5em; }
+.gjsbuilder-preview__note { display: block; font: italic 12px/1.6 system-ui, sans-serif; color: #666; padding: .5em; }
 `;
 
 /**
  * GrapesJS writes margin, padding and border-radius as one shorthand (`margin: 0 0 0 0`), so setting one
  * side sets the other three to 0 and a cleared side comes back as 0. Written per side instead, each side
- * can be set or cleared on its own and falls back to the theme's value. Stored shorthands still load.
+ * can be set or cleared on its own and falls back to the theme's value.
  */
 function detachSides(editor: Editor): void {
   // The Style Manager builds its properties when the editor loads.
@@ -52,7 +52,7 @@ function detachSides(editor: Editor): void {
   });
 }
 
-export function createEditor(mount: HTMLElement, opts: TrellisOptions): Editor {
+export function createEditor(mount: HTMLElement, opts: GjsBuilderOptions): Editor {
   const editor = grapesjs.init({
     container: mount,
     height: '100%',
@@ -91,7 +91,7 @@ export function createEditor(mount: HTMLElement, opts: TrellisOptions): Editor {
 }
 
 /** Load either the stored project or, when there is none (new, legacy or drifted content), the HTML. */
-export function loadContent(editor: Editor, opts: TrellisOptions, html: string): void {
+export function loadContent(editor: Editor, opts: GjsBuilderOptions, html: string): void {
   if (opts.project) {
     editor.loadProjectData(opts.project);
     return;
@@ -145,7 +145,7 @@ export function exportCss(editor: Editor, uuid: string): string {
 
 /** Strip document wrappers from stored HTML, keeping the read more between intro and full text. */
 export function unwrapHtml(html: string): string {
-  if (!html.includes('data-trellis-doc')) {
+  if (!html.includes('data-gjsbuilder-doc')) {
     return html;
   }
 
@@ -153,7 +153,7 @@ export function unwrapHtml(html: string): string {
   let out = '';
 
   doc.body.childNodes.forEach((node) => {
-    if (node instanceof HTMLElement && node.hasAttribute('data-trellis-doc')) {
+    if (node instanceof HTMLElement && node.hasAttribute('data-gjsbuilder-doc')) {
       out += node.innerHTML;
     } else if (node instanceof HTMLElement) {
       out += node.outerHTML;
@@ -183,22 +183,22 @@ function styleWithClasses(editor: Editor): void {
 function addPanels(editor: Editor): void {
   const pn = editor.Panels;
 
-  pn.addPanel({ id: 'trellis-devices', visible: true });
+  pn.addPanel({ id: 'gjsbuilder-devices', visible: true });
   pn.addButton('options', [
     { id: 'device-desktop', command: () => editor.setDevice('Desktop'), className: 'fa fa-desktop', attributes: { title: 'Desktop' }, togglable: false },
     { id: 'device-tablet', command: () => editor.setDevice('Tablet'), className: 'fa fa-tablet', attributes: { title: 'Tablet' }, togglable: false },
     { id: 'device-mobile', command: () => editor.setDevice('Mobile'), className: 'fa fa-mobile', attributes: { title: 'Mobile' }, togglable: false },
     { id: 'undo', command: () => editor.UndoManager.undo(), className: 'fa fa-undo', attributes: { title: 'Undo' }, togglable: false },
     { id: 'redo', command: () => editor.UndoManager.redo(), className: 'fa fa-repeat', attributes: { title: 'Redo' }, togglable: false },
-    { id: 'trellis-fullscreen', command: 'trellis:fullscreen', className: 'fa fa-expand', attributes: { title: 'Full screen' }, togglable: false },
+    { id: 'gjsbuilder-fullscreen', command: 'gjsbuilder:fullscreen', className: 'fa fa-expand', attributes: { title: 'Full screen' }, togglable: false },
   ]);
 
   pn.addPanel({
-    id: 'trellis-actions',
+    id: 'gjsbuilder-actions',
     el: undefined,
     buttons: [
-      { id: 'trellis-save', command: 'trellis:save', label: 'Save', className: 'trellis-action', attributes: { title: 'Save' }, togglable: false },
-      { id: 'trellis-save-close', command: 'trellis:save-close', label: 'Save & Close', className: 'trellis-action', attributes: { title: 'Save & Close' }, togglable: false },
+      { id: 'gjsbuilder-save', command: 'gjsbuilder:save', label: 'Save', className: 'gjsbuilder-action', attributes: { title: 'Save' }, togglable: false },
+      { id: 'gjsbuilder-save-close', command: 'gjsbuilder:save-close', label: 'Save & Close', className: 'gjsbuilder-action', attributes: { title: 'Save & Close' }, togglable: false },
     ],
   });
 

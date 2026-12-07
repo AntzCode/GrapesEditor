@@ -1,6 +1,6 @@
 <?php
 /**
- * Spike S6: what does Joomla's text filter do to Trellis markup, per user?
+ * Spike S6: what does Joomla's text filter do to Grapes Builder markup, per user?
  *
  * Run inside the lab web container, from the Joomla root, with the script on stdin:
  *   docker compose exec -T -u www-data -w /var/www/html/public web php -- <username>... < filter-test.php
@@ -28,9 +28,9 @@ $app = $container->get(\Joomla\CMS\Application\SiteApplication::class);
 Factory::$application = $app;
 
 $samples = [
-    'doc wrapper'       => '<div class="trellis-doc trellis-d-7f3a9c" data-trellis-doc="7f3a9c2e-1111-2222-3333-444455556666"><p>Hi</p></div>',
-    'module marker'     => '<div class="trellis-module" data-trellis-module="123" data-trellis-chrome="card" data-trellis-title="News &gt; latest &quot;x&quot;"></div>',
-    'form marker'       => '<div class="trellis-form" data-trellis-form="5"></div>',
+    'doc wrapper'       => '<div class="gjsbuilder-doc gjsbuilder-d-7f3a9c" data-gjsbuilder-doc="7f3a9c2e-1111-2222-3333-444455556666"><p>Hi</p></div>',
+    'module marker'     => '<div class="gjsbuilder-module" data-gjsbuilder-module="123" data-gjsbuilder-chrome="card" data-gjsbuilder-title="News &gt; latest &quot;x&quot;"></div>',
+    'form marker'       => '<div class="gjsbuilder-form" data-gjsbuilder-form="5"></div>',
     'readmore hr'       => '<hr id="system-readmore">',
     'pagebreak hr'      => '<hr class="system-pagebreak" title="Page 2">',
     'anchor id'         => '<section id="about" class="t-section">x</section>',
@@ -41,10 +41,10 @@ $samples = [
     'javascript href'   => '<a href="javascript:alert(1)">x</a>',
     'iframe'            => '<iframe src="https://www.youtube.com/embed/x"></iframe>',
     'form action'       => '<form action="index.php" method="post"><input name="a"></form>',
-    'menu link'         => '<a href="index.php?Itemid=101" data-trellis-link="menu:101" data-trellis-link-title="About">About</a>',
-    'image'             => '<img src="images/joomla_black.png" alt="Logo" width="225" height="50" loading="lazy" data-trellis-media="local-images:/joomla_black.png">',
-    'custom element'    => '<trellis-x data-a="1">x</trellis-x>',
-    'details/summary'   => '<details class="t-acc" data-trellis-behavior="accordion"><summary>Q</summary><p>A</p></details>',
+    'menu link'         => '<a href="index.php?Itemid=101" data-gjsbuilder-link="menu:101" data-gjsbuilder-link-title="About">About</a>',
+    'image'             => '<img src="images/joomla_black.png" alt="Logo" width="225" height="50" loading="lazy" data-gjsbuilder-media="local-images:/joomla_black.png">',
+    'custom element'    => '<gjsbuilder-x data-a="1">x</gjsbuilder-x>',
+    'details/summary'   => '<details class="t-acc" data-gjsbuilder-behavior="accordion"><summary>Q</summary><p>A</p></details>',
     'inline svg'        => '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>',
     'figure'            => '<figure><img src="images/a.jpg" alt=""><figcaption>Cap</figcaption></figure>',
     'video'             => '<video controls preload="metadata" poster="images/p.jpg"><source src="images/v.mp4" type="video/mp4"></video>',

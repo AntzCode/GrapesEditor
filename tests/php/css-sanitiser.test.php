@@ -1,12 +1,12 @@
 <?php
 
-use Trellis\Component\Trellis\Administrator\Service\CssSanitiser;
+use AntzCode\Component\GjsBuilder\Administrator\Service\CssSanitiser;
 
 $uuid  = '7f3a9c2e-1111-2222-3333-444455556666';
-$scope = '.trellis-d-7f3a9c2e';
+$scope = '.gjsbuilder-d-7f3a9c2e';
 $s     = static fn (string $css) => CssSanitiser::sanitise($css, $uuid);
 
-check('scope class', CssSanitiser::scopeClass($uuid), 'trellis-d-7f3a9c2e');
+check('scope class', CssSanitiser::scopeClass($uuid), 'gjsbuilder-d-7f3a9c2e');
 check('unscoped rule gets the scope', $s('.t-abc{color:red}'), "$scope .t-abc{color:red}");
 check('already scoped rule kept', $s("$scope .t-abc{color:red}"), "$scope .t-abc{color:red}");
 check('scope itself kept', $s("$scope{padding:1rem}"), "$scope{padding:1rem}");

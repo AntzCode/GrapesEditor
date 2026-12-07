@@ -19,8 +19,8 @@ async function addModule(page: Page, id: number, chrome = 'none') {
   await withEditor(
     page,
     new Function('editor', `
-      editor.addComponents({ type: 'trellis-module', attributes: {
-        'data-trellis-module': '${id}', 'data-trellis-chrome': '${chrome}', 'data-trellis-showtitle': 'inherit' } });
+      editor.addComponents({ type: 'gjsbuilder-module', attributes: {
+        'data-gjsbuilder-module': '${id}', 'data-gjsbuilder-chrome': '${chrome}', 'data-gjsbuilder-showtitle': 'inherit' } });
     `) as never,
   );
 }
@@ -36,20 +36,20 @@ test('unassigned module: listed, previewed in the canvas, rendered on the site',
   await newArticle(page, `S2 module ${run}`);
 
   const blockIds = await withEditor(page, (editor) => editor.Blocks.getAll().map((b: any) => b.getId()));
-  expect(blockIds).toContain(`trellis-module-${id}`);
+  expect(blockIds).toContain(`gjsbuilder-module-${id}`);
 
   await addModule(page, id, 'card');
-  await expect(canvas(page).locator('.trellis-module .s2-body')).toHaveText(`Embedded S2 content ${run}`);
+  await expect(canvas(page).locator('.gjsbuilder-module .s2-body')).toHaveText(`Embedded S2 content ${run}`);
 
   await save(page);
   const articleId = articleIdFromUrl(page);
   const [[text]] = sql(`SELECT introtext FROM jos_content WHERE id = ${articleId}`);
-  const placeholder = new RegExp(`<div [^>]*data-trellis-module="${id}"[^>]*></div>`).exec(text)?.[0] ?? '';
-  expect(placeholder, 'empty placeholder in stored text').toContain('data-trellis-chrome="card"');
-  expect(placeholder).toContain('class="trellis-module');
+  const placeholder = new RegExp(`<div [^>]*data-gjsbuilder-module="${id}"[^>]*></div>`).exec(text)?.[0] ?? '';
+  expect(placeholder, 'empty placeholder in stored text').toContain('data-gjsbuilder-chrome="card"');
+  expect(placeholder).toContain('class="gjsbuilder-module');
 
   await page.goto(`/index.php?option=com_content&view=article&id=${articleId}`);
-  const placed = page.locator(`.trellis-doc [data-trellis-module="${id}"]`);
+  const placed = page.locator(`.gjsbuilder-doc [data-gjsbuilder-module="${id}"]`);
   await expect(placed.locator('.s2-body')).toHaveText(`Embedded S2 content ${run}`);
   await expect(placed.locator('.card')).toHaveCount(1); // Cassiopeia's card chrome
   await expect(placed.locator('.card-header')).toHaveText(`S2 custom ${run}`);
@@ -65,7 +65,7 @@ test('access levels: a Registered module previews for the editor but not for gue
 
   const guest = await browser.newPage({ ignoreHTTPSErrors: true });
   await guest.goto(`/index.php?option=com_content&view=article&id=${articleId}`);
-  await expect(guest.locator(`.trellis-doc [data-trellis-module="${id}"]`)).toHaveCount(1);
+  await expect(guest.locator(`.gjsbuilder-doc [data-gjsbuilder-module="${id}"]`)).toHaveCount(1);
   await expect(guest.locator('.s2-reg')).toHaveCount(0);
   await guest.close();
 });
@@ -73,18 +73,18 @@ test('access levels: a Registered module previews for the editor but not for gue
 test('module position: renders the modules assigned to it', async ({ page }) => {
   await newArticle(page, `S2 position ${run}`);
   await withEditor(page, (editor) => {
-    editor.addComponents({ type: 'trellis-position', attributes: { 'data-trellis-position': 'sidebar-right', 'data-trellis-chrome': 'none' } });
+    editor.addComponents({ type: 'gjsbuilder-position', attributes: { 'data-gjsbuilder-position': 'sidebar-right', 'data-gjsbuilder-chrome': 'none' } });
   });
   // The lab's Main Menu module sits in sidebar-right on all pages.
-  await expect(canvas(page).locator('.trellis-position .mod-menu')).toHaveCount(1);
+  await expect(canvas(page).locator('.gjsbuilder-position .mod-menu')).toHaveCount(1);
   await save(page);
 
   await page.goto(`/index.php?option=com_content&view=article&id=${articleIdFromUrl(page)}`);
-  await expect(page.locator('.trellis-doc .trellis-position .mod-menu')).toHaveCount(1);
+  await expect(page.locator('.gjsbuilder-doc .gjsbuilder-position .mod-menu')).toHaveCount(1);
 });
 
 test('preview endpoint rejects forged tokens', async ({ request }) => {
-  const res = await request.post('/index.php?option=com_trellis&task=preview.render&format=json', {
+  const res = await request.post('/index.php?option=com_gjsbuilder&task=preview.render&format=json', {
     form: { token: 'eyJ0eXBlIjoibW9kdWxlIn0.forged' },
   });
   expect(res.status()).toBe(403);
@@ -93,7 +93,7 @@ test('preview endpoint rejects forged tokens', async ({ request }) => {
 test('drag and drop: a module tile dropped on the canvas becomes a module placement', async ({ page }) => {
   const id = customModule(`S2 drag ${run}`, `<p class="s2-drag">Dragged ${run}</p>`);
   await newArticle(page, `S2 drag ${run}`);
-  await page.locator('trellis-editor').evaluate((el: any) => el.toggleFullscreen());
+  await page.locator('gjsbuilder-editor').evaluate((el: any) => el.toggleFullscreen());
   await page.locator('.gjs-pn-btn.fa-th-large').click();
 
   const tile = page.locator(`.gjs-block[title^="S2 drag ${run}"]`);
@@ -109,7 +109,7 @@ test('drag and drop: a module tile dropped on the canvas becomes a module placem
 
   await expect(canvas(page).locator('.s2-drag')).toHaveText(`Dragged ${run}`);
   const placed = await withEditor(page, (editor) =>
-    editor.getWrapper().find('[data-trellis-module]').map((c: any) => c.getAttributes()['data-trellis-module']),
+    editor.getWrapper().find('[data-gjsbuilder-module]').map((c: any) => c.getAttributes()['data-gjsbuilder-module']),
   );
   expect(placed).toEqual([String(id)]);
 });

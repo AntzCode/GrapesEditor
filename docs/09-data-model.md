@@ -4,11 +4,11 @@ All tables are created through the Joomla schema SQL (`sql/install.mysql.utf8.sq
 
 ## Tables
 
-### `#__trellis_documents`
+### `#__gjsbuilder_documents`
 | Column | Type | Notes |
 |---|---|---|
 | id | int PK | |
-| uuid | char(36) unique | Referenced by `data-trellis-doc` |
+| uuid | char(36) unique | Referenced by `data-gjsbuilder-doc` |
 | context | varchar(100) | `com_content.article`, `com_modules.module`, … |
 | item_id | int | Owner item. 0 until first save. |
 | field | varchar(100) | `articletext`, `content` |
@@ -16,52 +16,52 @@ All tables are created through the Joomla schema SQL (`sql/install.mysql.utf8.sq
 | css | mediumtext | Scoped CSS (source) |
 | css_file | varchar(255) | Compiled file name `doc-<uuid>-<hash>.css` |
 | html_hash | char(64) | sha256 of normalized exported HTML |
-| editor_version | varchar(20) | GrapesJS + Trellis version, for migrations |
+| editor_version | varchar(20) | GrapesJS + Grapes Builder version, for migrations |
 | revision | int | Increments per save |
 | created, created_by, modified, modified_by | | |
 
 Index: `(context, item_id)`.
 
-### `#__trellis_document_revisions`
+### `#__gjsbuilder_document_revisions`
 Columns: `id, document_id, revision, html_hash, project_json, css, created, created_by`.
 - Unique index on `(document_id, html_hash)`.
 - Pruned to N revisions, or to entries younger than N days (task plugin), always keeping the hashes still referenced by `#__history` (com_contenthistory).
 
-### `#__trellis_forms`
+### `#__gjsbuilder_forms`
 Columns:
 - identity: `id, uuid, title, alias, state, language, access, asset_id`
 - design: `schema_json, schema_version, layout_html, project_json, css, css_file`
 - settings and bookkeeping: `settings_json, created…, modified…, checked_out, checked_out_time, publish_up, publish_down`
 
-### `#__trellis_submissions`
+### `#__gjsbuilder_submissions`
 Columns:
 - core: `id, form_id, schema_version, language, user_id, created, status (new|read|spam|starred), source_context, source_item_id, page_url`
 - metadata: `ip (nullable), user_agent (nullable), data_json (snapshot)`
 
 Index: `(form_id, created)`.
 
-### `#__trellis_submission_values`
+### `#__gjsbuilder_submission_values`
 Columns: `id, submission_id, field_name, value (mediumtext)`.
 - Index: `(submission_id)`, `(field_name, submission_id)`.
 - This is the EAV store for filtering, search and export. `data_json` is the immutable snapshot.
 
-### `#__trellis_submission_files`
+### `#__gjsbuilder_submission_files`
 `id, submission_id, field_name, original_name, stored_path, mime, size, sha256`
 
-### `#__trellis_mail_log` (v1)
+### `#__gjsbuilder_mail_log` (v1)
 `id, submission_id, action_key, recipient, subject, status, error, created`
 
-### `#__trellis_library`
+### `#__gjsbuilder_library`
 `id, uuid, title, category, type (section|block|page|form-template), project_json, css, thumbnail, access, created_by, shared, created, modified`
 
-### `#__trellis_queue` (v1, for webhooks and slow actions)
+### `#__gjsbuilder_queue` (v1, for webhooks and slow actions)
 `id, type, payload, attempts, run_after, last_error, created`
 
 ## Endpoints
 
 All JSON endpoints return the shape `{ success, data, message }`, compatible with Joomla `JsonResponse`. CSRF is checked through the `X-CSRF-Token` header, which `Session::checkToken()` accepts (confirmed).
 
-### Administrator (`administrator/index.php?option=com_trellis&format=json&task=…`)
+### Administrator (`administrator/index.php?option=com_gjsbuilder&format=json&task=…`)
 | Task | Purpose | Phase |
 |---|---|---|
 | `modules.list` | Site modules for the block panel (filters, paging) | P |
@@ -76,33 +76,33 @@ All JSON endpoints return the shape `{ success, data, message }`, compatible wit
 | `document.get` | Reload project JSON (conflict handling, "load revision") | 1 |
 | `media.variants` | Generate responsive image variants | 1 |
 
-### Site (`index.php?option=com_trellis&…`)
+### Site (`index.php?option=com_gjsbuilder&…`)
 | Task | Purpose | Phase |
 |---|---|---|
 | `form.submit` | Submission (AJAX + PRG) | P |
 | `form.token` | Fresh CSRF token for cached pages (`format=json`, no-cache headers) | P |
 | `preview.render` | HMAC-verified render of module / position / dynamic block / form for the canvas | P |
-| `view=page` | "Trellis page" menu item type | 1 |
+| `view=page` | "Grapes Builder page" menu item type | 1 |
 | `view=form` | Standalone form menu item type | 1 |
 
-### Web Services API (`api/index.php/v1/trellis/…`, v2)
+### Web Services API (`api/index.php/v1/gjsbuilder/…`, v2)
 Forms and submissions for headless / integration use.
 
 ## Plugin events
 
-Plugin group `trellis`, plus the content, system and privacy groups for core integrations.
+Plugin group `gjsbuilder`, plus the content, system and privacy groups for core integrations.
 
 | Event | Phase |
 |---|---|
-| `onTrellisRegisterBlocks` | 1 |
-| `onTrellisBeforeModuleRender` | 1 |
-| `onTrellisRenderDynamic` (render a `data-trellis-dynamic` placeholder) | 1 |
-| `onTrellisFormFieldTypes` | 1 |
-| `onTrellisFormBeforeRender` | 1 |
-| `onTrellisFormValidate` | P |
-| `onTrellisFormBeforeStore` | 1 |
-| `onTrellisFormAfterSubmit` | P |
-| `onTrellisFormSubmissionActions` | 1 |
-| `onTrellisDocumentAfterSave` | 1 |
+| `onGjsBuilderRegisterBlocks` | 1 |
+| `onGjsBuilderBeforeModuleRender` | 1 |
+| `onGjsBuilderRenderDynamic` (render a `data-gjsbuilder-dynamic` placeholder) | 1 |
+| `onGjsBuilderFormFieldTypes` | 1 |
+| `onGjsBuilderFormBeforeRender` | 1 |
+| `onGjsBuilderFormValidate` | P |
+| `onGjsBuilderFormBeforeStore` | 1 |
+| `onGjsBuilderFormAfterSubmit` | P |
+| `onGjsBuilderFormSubmissionActions` | 1 |
+| `onGjsBuilderDocumentAfterSave` | 1 |
 
-Events are typed classes (`Joomla\Component\Trellis\Administrator\Event\…`) dispatched through the application dispatcher.
+Events are typed classes (`Joomla\Component\GjsBuilder\Administrator\Event\…`) dispatched through the application dispatcher.

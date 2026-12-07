@@ -1,0 +1,21 @@
+/* Grapes Builder forms: only what Bootstrap 5 markup doesn't already cover. */
+.gjsbuilder-hp {
+  position: absolute !important;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.gjsbuilder-field__required {
+  color: var(--bs-danger, #b02a37);
+}
+.gjsbuilder-form__status:empty {
+  display: none;
+}
+.gjsbuilder-form__status:focus {
+  outline: none;
+}
+.gjsbuilder-form__form[aria-busy="true"] [type="submit"] {
+  opacity: 0.6;
+  pointer-events: none;
+}

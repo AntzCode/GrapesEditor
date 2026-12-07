@@ -27,7 +27,7 @@ The editor plugin discovers these from the default site template style. It uses 
 2. **The style's colour and font sheets** (`css/global/<colorName>.min.css`, `<useFontScheme>.min.css`). These were missing before this spike: Cassiopeia defines its colour variables there, and without them buttons rendered transparent.
 3. `css/user.css`, if the site has one
 4. Font Awesome
-5. Trellis' base layout CSS and the forms CSS
+5. Grapes Builder's base layout CSS and the forms CSS
 
 ## Gaps
 

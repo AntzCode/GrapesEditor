@@ -15,9 +15,9 @@ const ELEMENTS: Record<string, string> = {
   'column 2 (2/3)': '.t-row > .t-col:nth-child(2)',
   image: 'img',
   button: '.t-btn',
-  'form label': '.trellis-form label.form-label',
-  'form input': '.trellis-form input.form-control',
-  'form button': '.trellis-form button[type="submit"]',
+  'form label': '.gjsbuilder-form label.form-label',
+  'form input': '.gjsbuilder-form input.form-control',
+  'form button': '.gjsbuilder-form button[type="submit"]',
 };
 
 type Measure = Record<string, Record<string, string | number>>;
@@ -37,7 +37,7 @@ async function measure(root: Locator): Promise<Measure> {
       const r = el.getBoundingClientRect();
       out[name] = Object.fromEntries(props.map((p) => [p, cs.getPropertyValue(p)]));
       // Form parts sit outside the section: their width is relative to the form.
-      const base = el.closest('.trellis-form') ? el.closest('form')!.getBoundingClientRect().width : width;
+      const base = el.closest('.gjsbuilder-form') ? el.closest('form')!.getBoundingClientRect().width : width;
       // Content-sized elements (images, buttons) keep their own width; layout elements fill a share.
       if (/^(IMG|A|BUTTON)$/.test(el.tagName)) {
         out[name]['width px'] = Math.round(r.width);
@@ -50,7 +50,7 @@ async function measure(root: Locator): Promise<Measure> {
 }
 
 test('canvas vs site: typography, colours and proportions match', async ({ page, browser }) => {
-  const [[formId]] = sql(`SELECT id FROM jos_trellis_forms WHERE state = 1 AND access = 1 ORDER BY id LIMIT 1`);
+  const [[formId]] = sql(`SELECT id FROM jos_gjsbuilder_forms WHERE state = 1 AND access = 1 ORDER BY id LIMIT 1`);
   await adminLogin(page);
   await newArticle(page, `S3 fidelity ${run}`);
   await withEditor(page, new Function('editor', `
@@ -61,22 +61,22 @@ test('canvas vs site: typography, colours and proportions match', async ({ page,
       '<div class="t-col t-span-8"><a class="t-btn" href="#">Button</a></div></div>' +
       '</div></section>'
     );
-    editor.addComponents({ type: 'trellis-form', attributes: { 'data-trellis-form': '${formId}' } });
+    editor.addComponents({ type: 'gjsbuilder-form', attributes: { 'data-gjsbuilder-form': '${formId}' } });
     const h = editor.getWrapper().find('h2')[0];
     editor.select(h);
     editor.getSelectedToStyle().addStyle({ color: 'rgb(0, 90, 60)', 'text-align': 'center' });
     editor.select(null);
   `) as never);
   const frame = page.frameLocator('.gjs-frame');
-  await expect(frame.locator('.trellis-form form label').first()).toBeVisible();
-  await page.locator('trellis-editor').evaluate((el: any) => el.toggleFullscreen());
+  await expect(frame.locator('.gjsbuilder-form form label').first()).toBeVisible();
+  await page.locator('gjsbuilder-editor').evaluate((el: any) => el.toggleFullscreen());
   await page.waitForTimeout(500);
   const canvasWidth = (await page.locator('.gjs-frame').boundingBox())!.width;
   const canvas = await measure(frame.locator('body'));
   if (process.env.S3_SHOTS) {
     await page.locator('.gjs-frame').screenshot({ path: 'docs/spikes/img/s3-canvas.png' });
   }
-  await page.locator('trellis-editor').evaluate((el: any) => el.toggleFullscreen());
+  await page.locator('gjsbuilder-editor').evaluate((el: any) => el.toggleFullscreen());
   await save(page);
   const id = articleIdFromUrl(page);
 
@@ -84,9 +84,9 @@ test('canvas vs site: typography, colours and proportions match', async ({ page,
   const context = await browser.newContext({ ignoreHTTPSErrors: true, baseURL: test.info().project.use.baseURL, viewport: { width: Math.round(canvasWidth) + 80, height: 1000 } });
   const guest = await context.newPage();
   await guest.goto(`/index.php?option=com_content&view=article&id=${id}`);
-  const site = await measure(guest.locator('.trellis-doc'));
+  const site = await measure(guest.locator('.gjsbuilder-doc'));
   if (process.env.S3_SHOTS) {
-    await guest.locator('.trellis-doc').screenshot({ path: 'docs/spikes/img/s3-site.png' });
+    await guest.locator('.gjsbuilder-doc').screenshot({ path: 'docs/spikes/img/s3-site.png' });
   }
   await context.close();
 

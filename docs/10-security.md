@@ -18,7 +18,7 @@ Our design assumes the worst case: stored HTML needs **none of the following**:
 | Valueless boolean attributes | Stripped (S6) | Always export `attr="attr"` |
 | Inline SVG | `viewBox` lowercased (S6) | `<img src=…svg>` or the icon font |
 
-If a non-super user's save still loses Trellis markers or attributes, the editor detects it **before** submit:
+If a non-super user's save still loses Grapes Builder markers or attributes, the editor detects it **before** submit:
 1. It runs a dry run against the endpoint `filter.preview`, which applies `ComponentHelper::filterText()` as the current user.
 2. It warns: "Your account's text filter will remove X. Ask an administrator."
 
@@ -30,7 +30,7 @@ These fields bypass Joomla's form filter, so we sanitize them ourselves:
 
 **Permission:**
 - `core.edit` / `core.edit.own` on the item, which Joomla already enforced for the save.
-- In addition, `trellis.code` for custom CSS and raw-HTML blocks (see the ACL summary).
+- In addition, `gjsbuilder.code` for custom CSS and raw-HTML blocks (see the ACL summary).
 
 **Size limits:** configurable, by default 5 MB for JSON and 1 MB for CSS.
 
@@ -49,7 +49,7 @@ These fields bypass Joomla's form filter, so we sanitize them ourselves:
 ## Preview endpoint (site)
 
 **Token:**
-- HMAC-SHA256 with a key derived from the Joomla `secret` + `'trellis-preview'`.
+- HMAC-SHA256 with a key derived from the Joomla `secret` + `'gjsbuilder-preview'`.
 - Expires after at most 5 minutes.
 - Bound to: type, id, chrome, language, Itemid, the user's view levels, and the admin user id (for the audit log).
 
@@ -89,12 +89,12 @@ These fields bypass Joomla's form filter, so we sanitize them ourselves:
 | Action | Permission |
 |---|---|
 | Use builder on an item | `core.edit`/`core.edit.own` on the item (Joomla) |
-| Custom CSS, raw HTML, inline SVG | `trellis.code` (default: Super Users, Administrator) |
-| See and embed modules | `trellis.modules.embed` or `core.manage` on com_modules |
+| Custom CSS, raw HTML, inline SVG | `gjsbuilder.code` (default: Super Users, Administrator) |
+| See and embed modules | `gjsbuilder.modules.embed` or `core.manage` on com_modules |
 | Edit module from the builder | `core.edit` on the module (Joomla) |
-| Manage forms | `core.*` on com_trellis / the form asset |
-| View, export and delete submissions | `trellis.submissions.view|export|delete` |
-| Library: save shared blocks | `trellis.library.share` |
+| Manage forms | `core.*` on com_gjsbuilder / the form asset |
+| View, export and delete submissions | `gjsbuilder.submissions.view|export|delete` |
+| Library: save shared blocks | `gjsbuilder.library.share` |
 
 ## Content Security Policy
 

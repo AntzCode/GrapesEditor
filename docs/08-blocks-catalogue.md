@@ -4,10 +4,10 @@
 
 - Every block is a **custom GrapesJS component type**, registered with `editor.Components.addType()`, with explicit traits. Raw HTML blocks are the exception (gated, see [10](10-security.md)).
 - **No `script` property on component types that export to content.** GrapesJS exports component scripts as inline `<script>` that targets element ids (confirmed in the docs). That breaks our "no inline script, no ids" rule.
-  - Interactive blocks instead export `data-trellis-behavior="tabs"` (plus data-attribute options).
-  - The site loads `trellis.behavior.tabs` through the WebAssetManager when the marker is present.
+  - Interactive blocks instead export `data-gjsbuilder-behavior="tabs"` (plus data-attribute options).
+  - The site loads `gjsbuilder.behavior.tabs` through the WebAssetManager when the marker is present.
   - The same behavior module is injected into the canvas through `canvas.scripts`, with an editor-aware init, so the preview stays interactive where that is safe.
-- **Layout does not depend on Bootstrap.** Joomla core ships Bootstrap 5, but templates may not load it, or may load another version. Layout primitives use their own small stylesheet (`trellis.base`, roughly 3 KB). An optional "use Bootstrap classes" toggle on rows and columns is planned for v2.
+- **Layout does not depend on Bootstrap.** Joomla core ships Bootstrap 5, but templates may not load it, or may load another version. Layout primitives use their own small stylesheet (`gjsbuilder.base`, roughly 3 KB). An optional "use Bootstrap classes" toggle on rows and columns is planned for v2.
 - Icons: Joomla core ships Font Awesome Free (the `fontawesome` web asset). The icon block loads it on demand.
 
 ## Catalogue (phase in brackets)
@@ -54,7 +54,7 @@
 | Articles list [1] | Category(ies), tags, featured, count, ordering, layout (list, cards, grid), fields shown. Rendered via `com_content` `ArticlesModel` with access, language and publishing applied. The canvas preview goes through the signed preview endpoint. |
 | Article / custom field value [2] | Show a field of the current article (page templates) |
 | Breadcrumbs / menu [2] | Or simply use modules |
-| Global section (library reference) [2] | `data-trellis-library="uuid"` rendered server-side, so editing it once updates every page |
+| Global section (library reference) [2] | `data-gjsbuilder-library="uuid"` rendered server-side, so editing it once updates every page |
 | Login / search [—] | Use modules |
 
 ### Form fields (form mode only)
@@ -70,15 +70,15 @@ See [07](07-forms.md#form-editor-form-mode).
 ## Block extension SDK (for third parties)
 
 **PHP:**
-- `onTrellisRegisterBlocks(RegisterBlocksEvent $e)`.
+- `onGjsBuilderRegisterBlocks(RegisterBlocksEvent $e)`.
 - `$e->add(new BlockDefinition(id, label, category, jsAsset, siteAssets[], renderer?))`.
-  - `jsAsset`: a WebAsset name for the editor script that calls `Trellis.registerBlock()`.
-  - `siteAssets`: behavior assets loaded when `data-trellis-behavior="<id>"` is present.
-  - `renderer`: an optional server-side placeholder renderer for dynamic blocks (`data-trellis-dynamic="<id>"`).
+  - `jsAsset`: a WebAsset name for the editor script that calls `GjsBuilder.registerBlock()`.
+  - `siteAssets`: behavior assets loaded when `data-gjsbuilder-behavior="<id>"` is present.
+  - `renderer`: an optional server-side placeholder renderer for dynamic blocks (`data-gjsbuilder-dynamic="<id>"`).
 
 **JS:**
 ```js
-Trellis.registerBlock({
+GjsBuilder.registerBlock({
   id: 'acme-pricing',
   category: 'Marketing',
   label: 'Pricing table',
@@ -90,6 +90,6 @@ Trellis.registerBlock({
 
 ## Library (saved blocks and templates)
 
-- `#__trellis_library`: user-saved sections, blocks and full-page templates (project JSON fragment + scoped CSS). Categories, thumbnails (a canvas snapshot via html-to-image? that would be a dependency; v2), and per-user / shared visibility.
+- `#__gjsbuilder_library`: user-saved sections, blocks and full-page templates (project JSON fragment + scoped CSS). Categories, thumbnails (a canvas snapshot via html-to-image? that would be a dependency; v2), and per-user / shared visibility.
 - Inserted as a **copy** (P/1). Global, linked references are v2.
 - Export / import as JSON files across sites.

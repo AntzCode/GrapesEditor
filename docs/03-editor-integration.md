@@ -3,9 +3,9 @@
 ## Joomla editor API (confirmed in 5.4-dev source)
 
 **PHP:**
-- The plugin subscribes to `onEditorSetup(EditorSetupEvent $event)` and calls `$event->getEditorsRegistry()->add(new TrellisEditorProvider(...))`.
+- The plugin subscribes to `onEditorSetup(EditorSetupEvent $event)` and calls `$event->getEditorsRegistry()->add(new GjsBuilderEditorProvider(...))`.
 - The provider extends `Joomla\CMS\Editor\AbstractEditorProvider` and implements:
-  - `getName(): string`, returning `'trellis'`
+  - `getName(): string`, returning `'gjsbuilder'`
   - `display(string $name, string $content = '', array $attributes = [], array $params = []): string`
   - `getButtons()`, inherited
 - The legacy `onDisplay` still works in 5.4, but it is deprecated and scheduled for removal in 7.0. Do not use it.
@@ -22,7 +22,7 @@ GrapesJS is overkill for small fields such as category descriptions, custom HTML
 
 | Mode | When | Behavior |
 |---|---|---|
-| **builder** | The context is on the allow list (default: `com_content.article` `articletext` only; `mod_custom` content is v1 pending the note below), **or** the content already contains a `data-trellis-doc` marker | Full GrapesJS UI |
+| **builder** | The context is on the allow list (default: `com_content.article` `articletext` only; `mod_custom` content is v1 pending the note below), **or** the content already contains a `data-gjsbuilder-doc` marker | Full GrapesJS UI |
 | **fallback** | Anything else | Delegates to the configured fallback editor (`Editor::getInstance('tinymce')->display(...)`), plus a "Switch to builder" button if the context is allowed |
 
 **Context detection:**
@@ -33,20 +33,20 @@ GrapesJS is overkill for small fields such as category descriptions, custom HTML
 
 **User preference:**
 - Joomla picks the editor per user (user param `editor`) or from the global default.
-- Recommended setup: content authors use Trellis as their editor, and the provider falls back to TinyMCE everywhere else.
+- Recommended setup: content authors use Grapes Builder as their editor, and the provider falls back to TinyMCE everywhere else.
 - There is also an "Edit with builder / Edit as HTML" toggle per item, stored in the document record.
 
 ## Mounting and layout
 
 - `display()` outputs:
-  - `<trellis-editor>` (a custom element wrapper)
+  - `<gjsbuilder-editor>` (a custom element wrapper)
   - the real `<textarea name="jform[articletext]">`, hidden, which stays the source of truth for Joomla's form
   - side-channel hidden inputs (see below)
   - the editors-xtd buttons bar
-- The article edit screen puts the editor in a tab with limited width. Trellis therefore offers:
+- The article edit screen puts the editor in a tab with limited width. Grapes Builder therefore offers:
   - an **inline compact** view: a canvas preview plus an "Open builder" button
   - a **full-screen overlay** that covers the admin page and has its own Save, Save & Close and Close buttons. Those buttons proxy `Joomla.submitbutton('article.apply')` and so on.
-- Editor assets are loaded only when `display()` runs, through the WebAssetManager presets `plg_editors_trellis.editor` (GrapesJS + our bundle + CSS).
+- Editor assets are loaded only when `display()` runs, through the WebAssetManager presets `plg_editors_gjsbuilder.editor` (GrapesJS + our bundle + CSS).
 
 ## Save round-trip
 
@@ -56,8 +56,8 @@ sequenceDiagram
   participant T as textarea (articletext)
   participant H as hidden side-channel fields
   participant J as Joomla form submit
-  participant P as plg_content_trellis
-  participant D as trellis_documents table
+  participant P as plg_content_gjsbuilder
+  participant D as gjsbuilder_documents table
 
   G->>T: on change (debounced 300ms) and on submit: exported HTML
   G->>H: project JSON, scoped CSS, doc uuid, html hash, base revision
@@ -68,7 +68,7 @@ sequenceDiagram
 ```
 
 **Side-channel fields:**
-- Posted outside `jform`, as `trellis[<fieldname>][uuid|project|css|hash|base_rev]`, so Joomla's form filter neither strips nor rejects them.
+- Posted outside `jform`, as `gjsbuilder[<fieldname>][uuid|project|css|hash|base_rev]`, so Joomla's form filter neither strips nor rejects them.
 - We validate them ourselves (see [10](10-security.md)).
 
 **New items:**
@@ -81,7 +81,7 @@ sequenceDiagram
 2. If `sha256(normalized HTML) === record.html_hash`, it passes the project JSON (projectData) to GrapesJS.
 3. Otherwise, the revision table is searched by `(uuid, hash)`, which covers version restore.
 4. Otherwise, GrapesJS **parses the HTML** as a lossy fallback and shows a notice: "content was changed outside the builder; some styling may need review".
-5. For an existing article with no Trellis marker, the HTML is imported into a single text section. This is the onboarding path for legacy content.
+5. For an existing article with no Grapes Builder marker, the HTML is imported into a single text section. This is the onboarding path for legacy content.
 
 **Storage Manager:**
 - GrapesJS `storageManager` is set to `false`, because Joomla's form submit is the persistence path.
@@ -93,9 +93,9 @@ sequenceDiagram
 - A plain split would cut our wrapper div in half and leave broken HTML.
 - Solution: a **"Read more" block** that may only sit at the top level. Export then produces:
   ```html
-  <div class="trellis-doc trellis-d-x" data-trellis-doc="uuid" data-trellis-part="intro">…</div>
+  <div class="gjsbuilder-doc gjsbuilder-d-x" data-gjsbuilder-doc="uuid" data-gjsbuilder-part="intro">…</div>
   <hr id="system-readmore">
-  <div class="trellis-doc trellis-d-x" data-trellis-doc="uuid" data-trellis-part="full">…</div>
+  <div class="gjsbuilder-doc gjsbuilder-d-x" data-gjsbuilder-doc="uuid" data-gjsbuilder-part="full">…</div>
   ```
 - The `hr` keeps its required `id`. **(verify)** Check that the text filter does not strip it for non-super users; core TinyMCE inserts the same markup.
 - The core "Read more" xtd button is intercepted: our decorator's `replaceSelection` recognizes that markup and inserts our block instead.
@@ -110,7 +110,7 @@ sequenceDiagram
 | A text component is in RTE edit mode | Insert at the caret, using the GrapesJS RTE insert API (`insertHTML`, verify) |
 | A component is selected | Append a new `text` or `raw` component after it |
 | Nothing is selected | Append to the end of the current section |
-| The value matches a known pattern (`{loadmoduleid N}`, `{loadposition x}`, readmore, image markup from the Image button) | Convert it to the corresponding Trellis component, not raw text |
+| The value matches a known pattern (`{loadmoduleid N}`, `{loadposition x}`, readmore, image markup from the Image button) | Convert it to the corresponding Grapes Builder component, not raw text |
 
 `getSelection()` returns the RTE selection's text, or the selected component's HTML.
 
@@ -124,7 +124,7 @@ sequenceDiagram
 ## Canvas fidelity (template CSS in the iframe)
 
 - `canvas.styles` injects the site's stylesheets into the iframe. Canvas dependencies are **not** exported with the HTML (confirmed in the GrapesJS docs), which is what we want.
-- `com_trellis` endpoint `template.assets?style_id=N`:
+- `com_gjsbuilder` endpoint `template.assets?style_id=N`:
   - resolves the default site template style
   - loads its `joomla.asset.json`
   - returns its CSS URIs (template.css, user.css, the Bootstrap CSS of the core media, FontAwesome)

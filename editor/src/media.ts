@@ -1,6 +1,6 @@
 import type { Component, Editor } from 'grapesjs';
 import { escapeHtml } from './modules';
-import type { TrellisOptions } from './editor';
+import type { GjsBuilderOptions } from './editor';
 
 /**
  * Media picker backed by com_media's own JSON API (docs/05), replacing GrapesJS' asset manager UI.
@@ -23,7 +23,7 @@ interface MediaItem {
 const IMAGE_EXT = /^(jpe?g|png|gif|webp|avif|svg)$/i;
 
 export class MediaApi {
-  constructor(private readonly opts: TrellisOptions) {}
+  constructor(private readonly opts: GjsBuilderOptions) {}
 
   async list(path: string): Promise<MediaItem[]> {
     const url = `${this.opts.endpoints.media}&path=${encodeURIComponent(path)}&url=true`;
@@ -66,7 +66,7 @@ export function relativeToSite(url: string, siteRoot: string): string {
   return url.startsWith(siteRoot) ? decodeURI(url.slice(siteRoot.length)) : url;
 }
 
-export function registerMedia(editor: Editor, opts: TrellisOptions): void {
+export function registerMedia(editor: Editor, opts: GjsBuilderOptions): void {
   const api = new MediaApi(opts);
   let browser: MediaBrowser | null = null;
 
@@ -86,7 +86,7 @@ export function registerMedia(editor: Editor, opts: TrellisOptions): void {
             src,
             ...(item.width ? { width: String(item.width) } : {}),
             ...(item.height ? { height: String(item.height) } : {}),
-            'data-trellis-media': item.path,
+            'data-gjsbuilder-media': item.path,
           });
         }
         // GrapesJS doesn't always route its close back to custom.close(), so close our dialog directly.
@@ -109,16 +109,16 @@ class MediaBrowser {
 
   constructor(
     private readonly api: MediaApi,
-    private readonly opts: TrellisOptions,
+    private readonly opts: GjsBuilderOptions,
     private readonly onPick: (item: MediaItem) => void,
   ) {
     this.adapter = opts.mediaAdapters[0] ?? 'local-images';
   }
 
   open(onClose: () => void): void {
-    this.dialog.className = 'trellis-dialog trellis-media';
+    this.dialog.className = 'gjsbuilder-dialog gjsbuilder-media';
     this.dialog.addEventListener('close', onClose);
-    (document.querySelector('trellis-editor.trellis-editor--fullscreen') ?? document.body).append(this.dialog);
+    (document.querySelector('gjsbuilder-editor.gjsbuilder-editor--fullscreen') ?? document.body).append(this.dialog);
     this.dialog.showModal();
     void this.render();
   }
@@ -141,15 +141,15 @@ class MediaBrowser {
     const crumbs = ['/', ...this.path.split('/').filter(Boolean)];
 
     this.dialog.innerHTML = `
-      <div class="trellis-dialog__head">
-        <div class="trellis-media__where">
-          <select class="trellis-media__adapter" aria-label="Media folder">${adapters}</select>
-          <nav class="trellis-media__crumbs">${crumbs
+      <div class="gjsbuilder-dialog__head">
+        <div class="gjsbuilder-media__where">
+          <select class="gjsbuilder-media__adapter" aria-label="Media folder">${adapters}</select>
+          <nav class="gjsbuilder-media__crumbs">${crumbs
             .map((c, i) => `<button type="button" data-depth="${i}">${escapeHtml(i === 0 ? 'Home' : c)}</button>`)
             .join('<span>/</span>')}</nav>
         </div>
         <div>
-          <label class="btn btn-primary btn-sm trellis-media__upload">Upload<input type="file" accept="image/*" multiple hidden></label>
+          <label class="btn btn-primary btn-sm gjsbuilder-media__upload">Upload<input type="file" accept="image/*" multiple hidden></label>
           <a class="btn btn-secondary btn-sm" data-manager target="_blank" rel="noopener"
              href="index.php?option=com_media&amp;path=${encodeURIComponent(this.location())}"
              title="Rename, move, edit or delete files in a new tab">Media Manager</a>
@@ -157,26 +157,26 @@ class MediaBrowser {
           <button type="button" class="btn btn-secondary btn-sm" data-close>Close</button>
         </div>
       </div>
-      <div class="trellis-media__body" tabindex="-1">${message ? `<p class="trellis-media__msg">${escapeHtml(message)}</p>` : ''}<p class="trellis-media__msg">Loading…</p></div>`;
+      <div class="gjsbuilder-media__body" tabindex="-1">${message ? `<p class="gjsbuilder-media__msg">${escapeHtml(message)}</p>` : ''}<p class="gjsbuilder-media__msg">Loading…</p></div>`;
 
     this.dialog.querySelector('[data-close]')!.addEventListener('click', () => this.close());
     this.dialog.querySelector('[data-refresh]')!.addEventListener('click', () => void this.render());
-    this.dialog.querySelector<HTMLSelectElement>('.trellis-media__adapter')!.addEventListener('change', (e) => {
+    this.dialog.querySelector<HTMLSelectElement>('.gjsbuilder-media__adapter')!.addEventListener('change', (e) => {
       this.adapter = (e.target as HTMLSelectElement).value;
       this.path = '/';
       void this.render();
     });
-    this.dialog.querySelectorAll<HTMLButtonElement>('.trellis-media__crumbs button').forEach((b) =>
+    this.dialog.querySelectorAll<HTMLButtonElement>('.gjsbuilder-media__crumbs button').forEach((b) =>
       b.addEventListener('click', () => {
         const depth = Number(b.dataset.depth);
         this.path = '/' + this.path.split('/').filter(Boolean).slice(0, depth).join('/');
         void this.render();
       }),
     );
-    const input = this.dialog.querySelector<HTMLInputElement>('.trellis-media__upload input')!;
+    const input = this.dialog.querySelector<HTMLInputElement>('.gjsbuilder-media__upload input')!;
     input.addEventListener('change', () => void this.upload([...(input.files ?? [])]));
 
-    const body = this.dialog.querySelector<HTMLElement>('.trellis-media__body')!;
+    const body = this.dialog.querySelector<HTMLElement>('.gjsbuilder-media__body')!;
     body.addEventListener('dragover', (e) => e.preventDefault());
     body.addEventListener('drop', (e) => {
       e.preventDefault();
@@ -187,25 +187,25 @@ class MediaBrowser {
     try {
       items = await this.api.list(this.location());
     } catch (e) {
-      body.innerHTML = `<p class="trellis-media__msg">${escapeHtml((e as Error).message)}</p>`;
+      body.innerHTML = `<p class="gjsbuilder-media__msg">${escapeHtml((e as Error).message)}</p>`;
       return;
     }
 
     const dirs = items.filter((i) => i.type === 'dir');
     const images = items.filter((i) => i.type === 'file' && IMAGE_EXT.test(i.extension ?? ''));
     body.innerHTML =
-      (message ? `<p class="trellis-media__msg">${escapeHtml(message)}</p>` : '') +
-      `<ul class="trellis-media__grid">` +
-      dirs.map((d) => `<li><button type="button" class="trellis-media__item trellis-media__dir" data-dir="${escapeHtml(d.name)}"><span aria-hidden="true">📁</span>${escapeHtml(d.name)}</button></li>`).join('') +
+      (message ? `<p class="gjsbuilder-media__msg">${escapeHtml(message)}</p>` : '') +
+      `<ul class="gjsbuilder-media__grid">` +
+      dirs.map((d) => `<li><button type="button" class="gjsbuilder-media__item gjsbuilder-media__dir" data-dir="${escapeHtml(d.name)}"><span aria-hidden="true">📁</span>${escapeHtml(d.name)}</button></li>`).join('') +
       images
         .map(
           (f) =>
-            `<li><button type="button" class="trellis-media__item" data-path="${escapeHtml(f.path)}" title="${escapeHtml(f.name)}${f.width ? ` (${f.width}×${f.height})` : ''}">` +
+            `<li><button type="button" class="gjsbuilder-media__item" data-path="${escapeHtml(f.path)}" title="${escapeHtml(f.name)}${f.width ? ` (${f.width}×${f.height})` : ''}">` +
             `<img src="${escapeHtml(f.thumb_path || f.url || '')}" alt="" loading="lazy"><span>${escapeHtml(f.name)}</span></button></li>`,
         )
         .join('') +
       `</ul>` +
-      (dirs.length + images.length === 0 ? '<p class="trellis-media__msg">No images here yet. Upload or drop files.</p>' : '');
+      (dirs.length + images.length === 0 ? '<p class="gjsbuilder-media__msg">No images here yet. Upload or drop files.</p>' : '');
 
     body.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach((b) =>
       b.addEventListener('click', () => {

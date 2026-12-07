@@ -46,7 +46,7 @@
 **Image metadata:**
 - We do **not** store the `#joomlaImage://` suffix in `src`. We write `width` and `height` attributes instead, which prevents layout shift (CLS).
 - We add `loading="lazy"` by default, except on the first image section (a "priority" toggle sets `fetchpriority="high"`).
-- Keep `data-trellis-media="local-images:/foo/x.jpg"` so that the editor can reopen the picker in the right folder.
+- Keep `data-gjsbuilder-media="local-images:/foo/x.jpg"` so that the editor can reopen the picker in the right folder.
 
 ## Image block features
 
@@ -56,14 +56,14 @@
 | width, height, object-fit, border radius, link (see [04](04-links-and-menus.md)) | P |
 | caption (`figure` / `figcaption`) | 1 |
 | lightbox (behavior) | 1 |
-| Responsive `srcset`: **Joomla core has no on-the-fly resizing in 5.x/6.x** (verify). Options: (a) generate size variants on insert through our endpoint (GD or Imagick, as Joomla's `Image` class does), stored next to the original as `_trellis/w800/x.jpg`; (b) leave it to a CDN or image plugin. Prototype: none. v1: option (a), behind a setting. | 1 |
+| Responsive `srcset`: **Joomla core has no on-the-fly resizing in 5.x/6.x** (verify). Options: (a) generate size variants on insert through our endpoint (GD or Imagick, as Joomla's `Image` class does), stored next to the original as `_gjsbuilder/w800/x.jpg`; (b) leave it to a CDN or image plugin. Prototype: none. v1: option (a), behind a setting. | 1 |
 | Focal point and art direction (`picture`) | 2 |
 | WebP/AVIF conversion | 2 (via variant generation) |
 
 ## Other media
 
 - **Video:** local MP4 or WebM through the picker, as `<video controls preload="metadata">`. Poster image through the picker.
-- **Embeds** (YouTube, Vimeo): stored as a placeholder (`data-trellis-embed="youtube:ID"`) and expanded at render time into an iframe, or into a click-to-load facade (privacy and performance). This avoids storing `<iframe>`, which default text filters strip for non-super users.
+- **Embeds** (YouTube, Vimeo): stored as a placeholder (`data-gjsbuilder-embed="youtube:ID"`) and expanded at render time into an iframe, or into a click-to-load facade (privacy and performance). This avoids storing `<iframe>`, which default text filters strip for non-super users.
 - **Documents:** a file link (see [04](04-links-and-menus.md)), with an optional "file card" block showing the icon, name and size (resolved at render time).
 - **SVG:** allowed only from the media library as `<img src=…svg>`. Inline SVG paste is restricted to users with "unfiltered" permission, because of the XSS risk.
 

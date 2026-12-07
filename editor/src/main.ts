@@ -1,8 +1,8 @@
 import 'grapesjs/dist/css/grapes.min.css';
-import './trellis-editor.css';
+import './gjsbuilder-editor.css';
 import type { Component, Editor } from 'grapesjs';
 import { JoomlaEditor, JoomlaEditorDecorator } from 'editor-api';
-import { createEditor, exportCss, exportHtml, loadContent, unwrapHtml, type TrellisOptions } from './editor';
+import { createEditor, exportCss, exportHtml, loadContent, unwrapHtml, type GjsBuilderOptions } from './editor';
 import { newUuid, READMORE_PATTERN } from './document';
 import { JoomlaApi, type ModulesData } from './joomla-api';
 import { addModuleBlocks, registerModuleTypes } from './modules';
@@ -14,15 +14,15 @@ import { registerCodeBlock } from './code';
 const SYNC_DELAY = 250;
 
 /**
- * <trellis-editor>: mounts GrapesJS for one editor field and keeps the form fields in step with it.
- * Markup comes from TrellisEditorProvider::display().
+ * <gjsbuilder-editor>: mounts GrapesJS for one editor field and keeps the form fields in step with it.
+ * Markup comes from GjsBuilderEditorProvider::display().
  */
-class TrellisEditorElement extends HTMLElement {
+class GjsBuilderEditorElement extends HTMLElement {
   editor?: Editor;
   textarea!: HTMLTextAreaElement;
   uuid = '';
   private timer = 0;
-  private decorator?: TrellisDecorator;
+  private decorator?: GjsBuilderDecorator;
 
   connectedCallback(): void {
     if (this.editor) {
@@ -30,10 +30,10 @@ class TrellisEditorElement extends HTMLElement {
     }
 
     const id = this.dataset.editorId ?? '';
-    const all = Joomla.getOptions<Record<string, TrellisOptions>>('plg_editors_trellis', {});
+    const all = Joomla.getOptions<Record<string, GjsBuilderOptions>>('plg_editors_gjsbuilder', {});
     const opts = all[id];
     const textarea = this.querySelector('textarea');
-    const mount = this.querySelector<HTMLElement>('.trellis-editor__mount');
+    const mount = this.querySelector<HTMLElement>('.gjsbuilder-editor__mount');
 
     if (!opts || !textarea || !mount) {
       return;
@@ -53,13 +53,13 @@ class TrellisEditorElement extends HTMLElement {
     const modules: Promise<ModulesData> = formMode
       ? Promise.resolve({ modules: [], positions: [], chromes: ['none'] })
       : api.modules().catch((e) => {
-          console.warn('[trellis] module list unavailable:', e);
+          console.warn('[gjsbuilder] module list unavailable:', e);
           return { modules: [], positions: [], chromes: ['none'] };
         });
     const forms = formMode
       ? Promise.resolve([])
       : api.forms().catch((e) => {
-          console.warn('[trellis] form list unavailable:', e);
+          console.warn('[gjsbuilder] form list unavailable:', e);
           return [];
         });
 
@@ -67,11 +67,11 @@ class TrellisEditorElement extends HTMLElement {
     registerLinks(this.editor, opts.token);
     registerMedia(this.editor, opts);
     registerCodeBlock(this.editor, opts.canCode);
-    this.editor.Commands.add('trellis:fullscreen', () => this.toggleFullscreen());
+    this.editor.Commands.add('gjsbuilder:fullscreen', () => this.toggleFullscreen());
     // Fullscreen hides Joomla's toolbar, so the builder offers Save and Save & Close itself. They press
     // the real toolbar buttons, keeping Joomla's validation and task names.
-    this.editor.Commands.add('trellis:save', () => this.pressToolbar('.apply'));
-    this.editor.Commands.add('trellis:save-close', () => this.pressToolbar('.save'));
+    this.editor.Commands.add('gjsbuilder:save', () => this.pressToolbar('.apply'));
+    this.editor.Commands.add('gjsbuilder:save-close', () => this.pressToolbar('.save'));
 
     this.editor.onReady(async () => {
       // Module types must exist before the content is parsed, so placeholders become module components.
@@ -91,7 +91,7 @@ class TrellisEditorElement extends HTMLElement {
       this.editor!.UndoManager.clear();
 
       if (opts.drift && !stash) {
-        this.notice(Joomla.Text._('PLG_EDITORS_TRELLIS_DRIFT_NOTICE'));
+        this.notice(Joomla.Text._('PLG_EDITORS_GJSBUILDER_DRIFT_NOTICE'));
       }
 
       this.sync();
@@ -105,7 +105,7 @@ class TrellisEditorElement extends HTMLElement {
       this.editor!.on('component:selected', () => JoomlaEditor.setActive(id));
     });
 
-    this.decorator = new TrellisDecorator(this, 'trellis', id);
+    this.decorator = new GjsBuilderDecorator(this, 'gjsbuilder', id);
     JoomlaEditor.register(this.decorator);
 
     // The builder's panels live inside Joomla's edit form: Enter in a panel input (trait, style, asset
@@ -164,19 +164,19 @@ class TrellisEditorElement extends HTMLElement {
     // document for it yet: the stash lets the editor pick up where it was (docs/03, "New items").
     if (html) {
       try {
-        sessionStorage.setItem(`trellis:${this.uuid}`, JSON.stringify({ html, project }));
+        sessionStorage.setItem(`gjsbuilder:${this.uuid}`, JSON.stringify({ html, project }));
       } catch {
         // Storage full or disabled: the HTML fallback still works.
       }
     }
   }
 
-  private readStash(opts: TrellisOptions, html: string): { project: Record<string, unknown> } | null {
+  private readStash(opts: GjsBuilderOptions, html: string): { project: Record<string, unknown> } | null {
     if (opts.project || !opts.uuid) {
       return null;
     }
     try {
-      const raw = sessionStorage.getItem(`trellis:${opts.uuid}`);
+      const raw = sessionStorage.getItem(`gjsbuilder:${opts.uuid}`);
       const stash = raw ? JSON.parse(raw) : null;
       return stash && stash.html === html ? { project: JSON.parse(stash.project) } : null;
     } catch {
@@ -185,15 +185,15 @@ class TrellisEditorElement extends HTMLElement {
   }
 
   private setHidden(name: string, value: string): void {
-    const input = this.querySelector<HTMLInputElement>(`input[data-trellis="${name}"]`);
+    const input = this.querySelector<HTMLInputElement>(`input[data-gjsbuilder="${name}"]`);
     if (input) {
       input.value = value;
     }
   }
 
   toggleFullscreen(): void {
-    const on = this.classList.toggle('trellis-editor--fullscreen');
-    document.documentElement.classList.toggle('trellis-noscroll', on);
+    const on = this.classList.toggle('gjsbuilder-editor--fullscreen');
+    document.documentElement.classList.toggle('gjsbuilder-noscroll', on);
     // Saving reloads the page; come back in the same mode.
     sessionStorage.setItem(this.fullscreenKey(), on ? '1' : '0');
     this.editor?.refresh();
@@ -201,7 +201,7 @@ class TrellisEditorElement extends HTMLElement {
 
   /** Per document, so one article's fullscreen mode doesn't carry over to the next one opened. */
   private fullscreenKey(): string {
-    return `trellis:fullscreen:${this.uuid}`;
+    return `gjsbuilder:fullscreen:${this.uuid}`;
   }
 
   private pressToolbar(taskSuffix: string): void {
@@ -222,7 +222,7 @@ class TrellisEditorElement extends HTMLElement {
 
   notice(message: string): void {
     const el = document.createElement('div');
-    el.className = 'alert alert-warning trellis-editor__notice';
+    el.className = 'alert alert-warning gjsbuilder-editor__notice';
     el.setAttribute('role', 'status');
     el.textContent = message;
     this.prepend(el);
@@ -276,18 +276,18 @@ class TrellisEditorElement extends HTMLElement {
 export function moduleShortcode(text: string): Record<string, unknown> | null {
   let m = /^\{loadmoduleid\s+(\d+)\s*\}$/.exec(text);
   if (m) {
-    return { type: 'trellis-module', attributes: { 'data-trellis-module': m[1], 'data-trellis-chrome': 'none', 'data-trellis-showtitle': 'inherit' } };
+    return { type: 'gjsbuilder-module', attributes: { 'data-gjsbuilder-module': m[1], 'data-gjsbuilder-chrome': 'none', 'data-gjsbuilder-showtitle': 'inherit' } };
   }
   m = /^\{loadposition\s+([\w-]+)\s*(?:,\s*([\w-]+))?\s*\}$/.exec(text);
   if (m) {
-    return { type: 'trellis-position', attributes: { 'data-trellis-position': m[1], 'data-trellis-chrome': m[2] || 'none' } };
+    return { type: 'gjsbuilder-position', attributes: { 'data-gjsbuilder-position': m[1], 'data-gjsbuilder-chrome': m[2] || 'none' } };
   }
   return null;
 }
 
-class TrellisDecorator extends JoomlaEditorDecorator {
-  private get host(): TrellisEditorElement {
-    return this.instance as TrellisEditorElement;
+class GjsBuilderDecorator extends JoomlaEditorDecorator {
+  private get host(): GjsBuilderEditorElement {
+    return this.instance as GjsBuilderEditorElement;
   }
 
   getValue(): string {
@@ -318,6 +318,6 @@ class TrellisDecorator extends JoomlaEditorDecorator {
   }
 }
 
-if (!customElements.get('trellis-editor')) {
-  customElements.define('trellis-editor', TrellisEditorElement);
+if (!customElements.get('gjsbuilder-editor')) {
+  customElements.define('gjsbuilder-editor', GjsBuilderEditorElement);
 }

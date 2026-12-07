@@ -28,8 +28,8 @@ const schema = {
 };
 
 const layout =
-  '<div class="t-row"><div class="t-col"><div data-trellis-field="full_name"></div></div><div class="t-col"><div data-trellis-field="email"></div></div></div>' +
-  '<div data-trellis-field="topic"></div><div data-trellis-field="message"></div><div data-trellis-field="consent"></div><div data-trellis-field="send"></div>';
+  '<div class="t-row"><div class="t-col"><div data-gjsbuilder-field="full_name"></div></div><div class="t-col"><div data-gjsbuilder-field="email"></div></div></div>' +
+  '<div data-gjsbuilder-field="topic"></div><div data-gjsbuilder-field="message"></div><div data-gjsbuilder-field="consent"></div><div data-gjsbuilder-field="send"></div>';
 
 const settings = {
   message: `<p>Thanks ${run}, we will be in touch.</p>`,
@@ -38,13 +38,13 @@ const settings = {
 
 /** Counts of stored submissions for this run's form. */
 function submissions(): number {
-  return Number(sql(`SELECT COUNT(*) FROM jos_trellis_submissions WHERE form_id = ${formId}`)[0][0]);
+  return Number(sql(`SELECT COUNT(*) FROM jos_gjsbuilder_submissions WHERE form_id = ${formId}`)[0][0]);
 }
 
 /** Time trap: a person takes longer than FormSigner::MIN_SECONDS to fill in a form. */
 const humanPause = (page: Page) => page.waitForTimeout(2200);
 
-async function fill(page: Page, scope = page.locator('form.trellis-form__form').first(), name = `Ana ${run}`) {
+async function fill(page: Page, scope = page.locator('form.gjsbuilder-form__form').first(), name = `Ana ${run}`) {
   await scope.getByLabel('Full name').fill(name);
   await scope.getByLabel('Email').fill(`ana.${run}@example.test`);
   await scope.getByLabel('Topic').selectOption('support');
@@ -58,16 +58,16 @@ async function guest(browser: Browser, javaScriptEnabled = true): Promise<Page> 
 }
 
 test.beforeAll(async ({ browser }) => {
-  sql(`INSERT INTO jos_trellis_forms (uuid, title, alias, state, language, access, schema_json, schema_version, layout_html, settings_json, created, created_by)
+  sql(`INSERT INTO jos_gjsbuilder_forms (uuid, title, alias, state, language, access, schema_json, schema_version, layout_html, settings_json, created, created_by)
        VALUES (UUID(), ${sqlString(`Enquiry ${run}`)}, ${sqlString(`enquiry-${run}`)}, 1, '*', 1, ${sqlString(JSON.stringify(schema))}, 1,
                ${sqlString(layout)}, ${sqlString(JSON.stringify(settings))}, NOW(), 0)`);
-  formId = Number(sql(`SELECT id FROM jos_trellis_forms WHERE alias = ${sqlString(`enquiry-${run}`)}`)[0][0]);
+  formId = Number(sql(`SELECT id FROM jos_gjsbuilder_forms WHERE alias = ${sqlString(`enquiry-${run}`)}`)[0][0]);
 
   const page = await browser.newPage();
   await adminLogin(page);
   await newArticle(page, `Forms ${run}`);
   await withEditor(page, new Function('editor', `
-    editor.addComponents('<h2>Contact ${run}</h2><div class="trellis-form" data-trellis-form="${formId}"></div><p>Between</p><div class="trellis-form" data-trellis-form="${formId}"></div>');
+    editor.addComponents('<h2>Contact ${run}</h2><div class="gjsbuilder-form" data-gjsbuilder-form="${formId}"></div><p>Between</p><div class="gjsbuilder-form" data-gjsbuilder-form="${formId}"></div>');
   `) as never);
   await save(page);
   articleUrl = `/index.php?option=com_content&view=article&id=${articleIdFromUrl(page)}`;
@@ -83,7 +83,7 @@ test.afterAll(async () => {
 test('renders both embeds server-side with unique ids, honeypot, stamp and token', async ({ browser }) => {
   const page = await guest(browser);
   await page.goto(articleUrl);
-  const forms = page.locator('form.trellis-form__form');
+  const forms = page.locator('form.gjsbuilder-form__form');
   await expect(forms).toHaveCount(2);
 
   const ids = await page.locator('[id]').evaluateAll((els) => els.map((e) => e.id));
@@ -92,9 +92,9 @@ test('renders both embeds server-side with unique ids, honeypot, stamp and token
   const first = forms.first();
   await expect(first.locator('input[name="tf[full_name]"]')).toHaveAttribute('autocomplete', 'name');
   await expect(first.locator('input[name="tf[full_name]"]')).toHaveAttribute('aria-describedby', /-error$/);
-  await expect(first.locator('.trellis-hp input')).toHaveAttribute('name', /^hp_[0-9a-f]{10}$/);
+  await expect(first.locator('.gjsbuilder-hp input')).toHaveAttribute('name', /^hp_[0-9a-f]{10}$/);
   await expect(first.locator('input[name="stamp"]')).toHaveValue(/\./);
-  expect(await first.locator('input[type="hidden"][value="1"]').getAttribute('name')).toMatch(/^[0-9a-f]{32}$/);
+  expect(await first.locator('input[type="hidden"][value="1"]:not([name="form_id"])').getAttribute('name')).toMatch(/^[0-9a-f]{32}$/);
   // Layout placement: name and email share a row.
   await expect(page.locator('.t-row .t-col [data-field="email"]').first()).toBeVisible();
   await page.context().close();
@@ -103,7 +103,7 @@ test('renders both embeds server-side with unique ids, honeypot, stamp and token
 test('with JavaScript: server errors per field, then success in place; stored and emailed', async ({ browser }) => {
   const page = await guest(browser);
   await page.goto(articleUrl);
-  const form = page.locator('form.trellis-form__form').nth(1);
+  const form = page.locator('form.gjsbuilder-form__form').nth(1);
 
   await humanPause(page);
   await form.getByRole('button', { name: 'Send enquiry' }).click();
@@ -114,11 +114,11 @@ test('with JavaScript: server errors per field, then success in place; stored an
 
   await fill(page, form);
   await form.getByRole('button', { name: 'Send enquiry' }).click();
-  await expect(form.locator('.trellis-form__status')).toContainText(`Thanks ${run}, we will be in touch.`);
+  await expect(form.locator('.gjsbuilder-form__status')).toContainText(`Thanks ${run}, we will be in touch.`);
   await expect(form.getByLabel('Full name')).toBeHidden();
   expect(submissions()).toBe(1);
 
-  const [[data, context]] = sql(`SELECT data_json, source_context FROM jos_trellis_submissions WHERE form_id = ${formId}`);
+  const [[data, context]] = sql(`SELECT data_json, source_context FROM jos_gjsbuilder_submissions WHERE form_id = ${formId}`);
   expect(JSON.parse(data)).toMatchObject({
     full_name: { label: 'Full name', value: `Ana ${run}` },
     email: { value: `ana.${run}@example.test` },
@@ -141,7 +141,7 @@ test('with JavaScript: server errors per field, then success in place; stored an
 test('tampering: an unlisted option is refused, unknown fields and a line break in a header are dropped', async ({ browser }) => {
   const page = await guest(browser);
   await page.goto(articleUrl);
-  const form = page.locator('form.trellis-form__form').first();
+  const form = page.locator('form.gjsbuilder-form__form').first();
   await fill(page, form, `Bea ${run}`);
   await form.evaluate((f, r) => {
     const select = f.querySelector<HTMLSelectElement>('select[name="tf[topic]"]')!;
@@ -166,8 +166,8 @@ test('tampering: an unlisted option is refused, unknown fields and a line break 
 
   await form.locator('select[name="tf[topic]"]').selectOption('sales');
   await form.getByRole('button', { name: 'Send enquiry' }).click();
-  await expect(form.locator('.trellis-form__status')).toContainText('we will be in touch');
-  const [[data]] = sql(`SELECT data_json FROM jos_trellis_submissions WHERE form_id = ${formId} ORDER BY id DESC LIMIT 1`);
+  await expect(form.locator('.gjsbuilder-form__status')).toContainText('we will be in touch');
+  const [[data]] = sql(`SELECT data_json FROM jos_gjsbuilder_submissions WHERE form_id = ${formId} ORDER BY id DESC LIMIT 1`);
   expect(Object.keys(JSON.parse(data))).not.toContain('is_admin');
   expect(JSON.parse(data).full_name.value).toBe(`Bea ${run} Bcc: victim@example.test`);
 
@@ -183,25 +183,25 @@ test('tampering: an unlisted option is refused, unknown fields and a line break 
 test('spam: a filled honeypot or a too-fast submit looks successful but stores nothing', async ({ browser }) => {
   const page = await guest(browser);
   await page.goto(articleUrl);
-  const form = page.locator('form.trellis-form__form').first();
+  const form = page.locator('form.gjsbuilder-form__form').first();
   await fill(page, form, `Bot ${run}`);
-  await form.locator('.trellis-hp input').evaluate((i: HTMLInputElement) => (i.value = 'http://spam.example'));
+  await form.locator('.gjsbuilder-hp input').evaluate((i: HTMLInputElement) => (i.value = 'http://spam.example'));
   await humanPause(page);
   await form.getByRole('button', { name: 'Send enquiry' }).click();
-  await expect(form.locator('.trellis-form__status')).toContainText('we will be in touch');
+  await expect(form.locator('.gjsbuilder-form__status')).toContainText('we will be in touch');
 
   await page.goto(articleUrl);
-  const fast = page.locator('form.trellis-form__form').first();
+  const fast = page.locator('form.gjsbuilder-form__form').first();
   await fill(page, fast, `Fast ${run}`);
   await fast.getByRole('button', { name: 'Send enquiry' }).click();
-  await expect(fast.locator('.trellis-form__status')).toContainText('we will be in touch');
+  await expect(fast.locator('.gjsbuilder-form__status')).toContainText('we will be in touch');
 
   expect(submissions()).toBe(2);
   await page.context().close();
 });
 
 test('a post without a valid token is refused', async ({ request }) => {
-  const res = await request.post('/index.php?option=com_trellis&task=form.submit&format=json', {
+  const res = await request.post('/index.php?option=com_gjsbuilder&task=form.submit&format=json', {
     form: { form_id: String(formId), 'tf[full_name]': 'x' },
   });
   expect(res.status()).toBe(403);
@@ -218,7 +218,7 @@ for (const mode of ['conservative caching', 'page cache'] as const) {
     const warm = await guest(browser);
     await warm.goto(articleUrl);
     const warmStamp = await warm.locator('input[name="stamp"]').first().inputValue();
-    const warmToken = await warm.locator('form.trellis-form__form input[type="hidden"][value="1"]').first().getAttribute('name');
+    const warmToken = await warm.locator('form.gjsbuilder-form__form input[type="hidden"][value="1"]:not([name="form_id"])').first().getAttribute('name');
     await warm.context().close();
 
     const page = await guest(browser, false);
@@ -226,11 +226,11 @@ for (const mode of ['conservative caching', 'page cache'] as const) {
     expect(response?.status()).toBe(200);
     // The same rendering (stamp), with this visitor's own token swapped in: a cache hit.
     await expect(page.locator('input[name="stamp"]').first()).toHaveValue(warmStamp);
-    expect(await page.locator('form.trellis-form__form input[type="hidden"][value="1"]').first().getAttribute('name')).not.toBe(warmToken);
+    expect(await page.locator('form.gjsbuilder-form__form input[type="hidden"][value="1"]:not([name="form_id"])').first().getAttribute('name')).not.toBe(warmToken);
     const before = submissions();
 
     // Errors: posted to the uncached form view with this visitor's values.
-    const form = page.locator('form.trellis-form__form').first();
+    const form = page.locator('form.gjsbuilder-form__form').first();
     await form.getByLabel('Full name').fill(`Cara ${run}`);
     await humanPause(page);
     await form.getByRole('button', { name: 'Send enquiry' }).click();
@@ -251,7 +251,7 @@ for (const mode of ['conservative caching', 'page cache'] as const) {
     await other.context().close();
 
     // Fixed and sent: back on the article with the message in the template's message area.
-    await fill(page, page.locator('form.trellis-form__form'), `Cara ${run}`);
+    await fill(page, page.locator('form.gjsbuilder-form__form'), `Cara ${run}`);
     await humanPause(page);
     await page.getByRole('button', { name: 'Send enquiry' }).click();
     await expect(page).toHaveURL(new RegExp(`id=${articleUrl.split('id=')[1]}`));
@@ -279,14 +279,14 @@ for (const mode of ['conservative caching', 'page cache'] as const) {
 
     const page = await guest(browser);
     await page.goto(articleUrl);
-    const form = page.locator('form.trellis-form__form').first();
+    const form = page.locator('form.gjsbuilder-form__form').first();
     // forms.js came back with the cached page: the submit is handled in place.
-    await expect(form).toHaveAttribute('data-trellis-bound', '1');
+    await expect(form).toHaveAttribute('data-gjsbuilder-bound', '1');
     const before = submissions();
     await fill(page, form, `Dee ${run}`);
     await humanPause(page);
     await form.getByRole('button', { name: 'Send enquiry' }).click();
-    await expect(form.locator('.trellis-form__status')).toContainText(`Thanks ${run}`);
+    await expect(form.locator('.gjsbuilder-form__status')).toContainText(`Thanks ${run}`);
     expect(submissions()).toBe(before + 1);
     await page.context().close();
   });
@@ -299,12 +299,12 @@ for (const mode of ['conservative caching', 'page cache'] as const) {
     const tokens: string[] = [];
     for (let i = 0; i < 2; i++) {
       const request = await playwright.request.newContext({ ignoreHTTPSErrors: true, baseURL: test.info().project.use.baseURL });
-      const res = await request.post(`/index.php?option=com_trellis&task=form.token&format=json&form_id=${formId}`);
+      const res = await request.post(`/index.php?option=com_gjsbuilder&task=form.token&format=json&form_id=${formId}`);
       expect(res.status()).toBe(200);
       expect(res.headers()['set-cookie'] ?? '', 'session cookie').toMatch(/=/);
       tokens.push((await res.json()).token);
       // A GET is refused, so nothing can store a token response in a GET cache.
-      expect((await request.get(`/index.php?option=com_trellis&task=form.token&format=json&form_id=${formId}`)).status()).toBe(405);
+      expect((await request.get(`/index.php?option=com_gjsbuilder&task=form.token&format=json&form_id=${formId}`)).status()).toBe(405);
       await request.dispose();
     }
     expect(tokens[0]).toMatch(/^[0-9a-f]{32}$/);

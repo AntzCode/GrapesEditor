@@ -1,0 +1,21 @@
+{
+  "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
+  "name": "com_gjsbuilder",
+  "version": "0.2.0",
+  "description": "Grapes Builder forms",
+  "license": "GPL-2.0-or-later",
+  "assets": [
+    {
+      "name": "com_gjsbuilder.forms",
+      "type": "style",
+      "uri": "com_gjsbuilder/forms.css"
+    },
+    {
+      "name": "com_gjsbuilder.forms",
+      "type": "script",
+      "uri": "com_gjsbuilder/forms.js",
+      "dependencies": ["core"],
+      "attributes": { "type": "module" }
+    }
+  ]
+}

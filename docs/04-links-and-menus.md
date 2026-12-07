@@ -22,8 +22,8 @@ The dialog is used for text links in the RTE, buttons, linked images and card li
 | Category | `com_categories` modal (`extension=com_content`) | `index.php?option=com_content&view=category&id=ID` |
 | Contact | `com_contact` contacts modal | `index.php?option=com_contact&view=contact&id=ID&catid=…` |
 | File / document | `com_media` picker (see [05](05-media.md)) | `images/…/file.pdf`, relative. Optional `download` attribute. |
-| Form page | Trellis form picker | A link to an article that holds the form, so the same flow as Article |
-| Anchor | A list of anchors defined in the current document (any component with an "anchor id" trait) | `#anchor`. Anchors use `id` attributes, so check filter behavior ([10](10-security.md)). Fallback: a `data-trellis-anchor` attribute plus a small behavior script. |
+| Form page | Grapes Builder form picker | A link to an article that holds the form, so the same flow as Article |
+| Anchor | A list of anchors defined in the current document (any component with an "anchor id" trait) | `#anchor`. Anchors use `id` attributes, so check filter behavior ([10](10-security.md)). Fallback: a `data-gjsbuilder-anchor` attribute plus a small behavior script. |
 | URL | Free text | Absolute URL. Scheme allow-list: `http`, `https`, `mailto`, `tel`, `sms`, plus relative. No `javascript:`. |
 | Email / phone | Fields | `mailto:` / `tel:` (optional address cloaking, see below) |
 
@@ -39,7 +39,7 @@ The dialog is used for text links in the RTE, buttons, linked images and card li
   - Core modal select fields open a `JoomlaDialog` iframe and set `window.JoomlaExpectingPostMessage = true`.
   - They listen for `message` events from the **same origin**, with `messageType: 'joomla:content-select'` (reading `id|value` and `title`) or `'joomla:cancel'`.
 - Seen but not confirmed as posted: the menu items modal rows carry `data-uri="index.php?Itemid=N"` and `data-language`. Whether these fields end up in the posted message depends on the child-side script, which we have not read.
-- Trellis reuses this exact contract. A small `openContentSelect(url): Promise<Selection>` helper:
+- Grapes Builder reuses this exact contract. A small `openContentSelect(url): Promise<Selection>` helper:
   1. opens the dialog
   2. resolves on `joomla:content-select`
   3. builds the href from `data.uri` when present, otherwise from a type-specific template, for example `index.php?Itemid={id}`
@@ -50,9 +50,9 @@ The dialog is used for text links in the RTE, buttons, linked images and card li
 
 ## Showing link state in the editor
 
-- The editor stores the picked title in `data-trellis-link-title`, and the type and id in `data-trellis-link="menu:101"`. With these:
+- The editor stores the picked title in `data-gjsbuilder-link-title`, and the type and id in `data-gjsbuilder-link="menu:101"`. With these:
   - the link trait shows "Menu: About us", not a raw URL
-  - a **link checker** (v1) can resolve all internal links in a document through a com_trellis endpoint and flag the problems:
+  - a **link checker** (v1) can resolve all internal links in a document through a com_gjsbuilder endpoint and flag the problems:
     - unpublished, trashed or deleted menu items, articles and contacts
     - language mismatches (an `en-GB` article linking to an `fr-FR` menu item)
 - **Decision:** keep these data attributes in the exported HTML. They are harmless, and they let the HTML-parse fallback rebuild the link state.
@@ -74,5 +74,5 @@ The dialog is used for text links in the RTE, buttons, linked images and card li
 | Feature | Use | Phase |
 |---|---|---|
 | **"Menu" block** | Renders a `mod_menu`-style list from a chosen menu and level range, server-side (essentially a module without a module record). Alternative: users drop an existing `mod_menu` module through the module block, which works in the prototype. | 2 |
-| **"Trellis page" menu item type** | See [02](02-architecture.md#page-hosting) | 1 |
+| **"Grapes Builder page" menu item type** | See [02](02-architecture.md#page-hosting) | 1 |
 | **Breadcrumbs, sitemap** | Use the existing modules through the module block | — |

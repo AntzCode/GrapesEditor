@@ -10,7 +10,7 @@ export const READMORE_PATTERN = /<hr\s+id=("|')system-readmore("|')\s*\/*>/i;
 
 /** Class that scopes a document's CSS. Must match CssSanitiser::scopeClass() in PHP. */
 export function scopeClass(uuid: string): string {
-  return 'trellis-d-' + uuid.toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 8);
+  return 'gjsbuilder-d-' + uuid.toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 8);
 }
 
 export function newUuid(): string {
@@ -29,7 +29,7 @@ export function newUuid(): string {
 export function wrapParts(parts: string[], uuid: string): string {
   const cls = scopeClass(uuid);
   const open = (part?: string) =>
-    `<div class="trellis-doc ${cls}" data-trellis-doc="${uuid}"${part ? ` data-trellis-part="${part}"` : ''}>`;
+    `<div class="gjsbuilder-doc ${cls}" data-gjsbuilder-doc="${uuid}"${part ? ` data-gjsbuilder-part="${part}"` : ''}>`;
 
   if (parts.length < 2) {
     return `${open()}${parts[0] ?? ''}</div>`;

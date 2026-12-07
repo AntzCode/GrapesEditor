@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { adminLogin, articleIdFromUrl, newArticle, save, sql, waitForBuilder, withEditor } from './helpers';
 
-/** P1 (docs/13): the raw HTML block, gated by com_trellis "trellis.code" (default: Super Users). */
+/** P1 (docs/13): the raw HTML block, gated by com_gjsbuilder "gjsbuilder.code" (default: Super Users). */
 const run = Date.now().toString(36);
 let articleId = 0;
 
@@ -14,7 +14,7 @@ test('a Super User adds and edits an HTML block', async ({ page }) => {
   });
   await withEditor(page, (editor) => editor.Panels.getButton('views', 'open-tm')?.set('active', true));
   await page.getByRole('button', { name: 'Edit HTML…' }).click();
-  const dialog = page.locator('dialog.trellis-html-dialog');
+  const dialog = page.locator('dialog.gjsbuilder-html-dialog');
   await dialog.locator('textarea').fill(`<table class="table"><tr><td>Cell ${run}</td></tr></table>`);
   await dialog.getByRole('button', { name: 'Apply' }).click();
   await expect(page.frameLocator('.gjs-frame').locator('.t-html td')).toHaveText(`Cell ${run}`);

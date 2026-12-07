@@ -5,11 +5,11 @@ import { escapeHtml, previewView } from './modules';
 /**
  * Forms in the builder (docs/07).
  *
- * Form mode (editing a com_trellis form): field placeholders carry their definition as data attributes,
+ * Form mode (editing a com_gjsbuilder form): field placeholders carry their definition as data attributes,
  * which the server turns into the schema on save (FormLayout::extractSchema). The canvas preview mirrors
  * the site's JLayout markup (Bootstrap 5); the two must be kept in step (risk register).
  *
- * Page mode: a form block per form, stored as an empty <div data-trellis-form="ID"> and previewed by the
+ * Page mode: a form block per form, stored as an empty <div data-gjsbuilder-form="ID"> and previewed by the
  * site renderer like a module.
  */
 
@@ -86,7 +86,7 @@ export function fieldPreview(a: Record<string, string>): string {
   const type = (a['data-type'] || 'text') as FieldType;
   const label = escapeHtml(a['data-label'] || '');
   const required = a['data-required'] === '1' || type === 'consent';
-  const star = required ? ' <span class="trellis-field__required" aria-hidden="true">*</span>' : '';
+  const star = required ? ' <span class="gjsbuilder-field__required" aria-hidden="true">*</span>' : '';
   const help = a['data-help'] ? `<div class="form-text">${escapeHtml(a['data-help'])}</div>` : '';
   const placeholder = a['data-placeholder'] ? ` placeholder="${escapeHtml(a['data-placeholder'])}"` : '';
   const options = parseOptions(a['data-options'] || '');
@@ -121,7 +121,7 @@ export function fieldPreview(a: Record<string, string>): string {
 
 function traitsFor(type: FieldType): unknown[] {
   const traits: unknown[] = [
-    { type: 'text', name: 'data-trellis-field', label: 'Name', changeProp: false },
+    { type: 'text', name: 'data-gjsbuilder-field', label: 'Name', changeProp: false },
     { type: 'text', name: 'data-label', label: type === 'submit' ? 'Button text' : 'Label' },
   ];
   if (type === 'submit') {
@@ -134,7 +134,7 @@ function traitsFor(type: FieldType): unknown[] {
     traits.push({ type: 'text', name: 'data-placeholder', label: 'Placeholder' });
   }
   if (CHOICE.includes(type)) {
-    traits.push({ type: 'trellis-lines', name: 'data-options', label: 'Options (value|Label per line)' });
+    traits.push({ type: 'gjsbuilder-lines', name: 'data-options', label: 'Options (value|Label per line)' });
   }
   if (TEXTUAL.includes(type) && type !== 'number') {
     traits.push({ type: 'number', name: 'data-maxlength', label: 'Max length', min: 1 });
@@ -150,17 +150,17 @@ function fieldNames(editor: Editor, except?: Component): Set<string> {
   const names = new Set<string>();
   editor
     .getWrapper()
-    ?.find('[data-trellis-field]')
-    .forEach((c) => c !== except && names.add(String(c.getAttributes()['data-trellis-field'] ?? '')));
+    ?.find('[data-gjsbuilder-field]')
+    .forEach((c) => c !== except && names.add(String(c.getAttributes()['data-gjsbuilder-field'] ?? '')));
   return names;
 }
 
 export function registerFieldTypes(editor: Editor): void {
-  editor.Traits.addType('trellis-lines', {
+  editor.Traits.addType('gjsbuilder-lines', {
     createInput({ trait }: { trait: any }) {
       const el = document.createElement('textarea');
       el.rows = 5;
-      el.className = 'trellis-lines-trait';
+      el.className = 'gjsbuilder-lines-trait';
       el.value = String(trait.getTargetValue() ?? '');
       return el;
     },
@@ -172,13 +172,13 @@ export function registerFieldTypes(editor: Editor): void {
     },
   } as never);
 
-  editor.Components.addType('trellis-field', {
-    isComponent: (el) => (el.hasAttribute?.('data-trellis-field') ? { type: 'trellis-field' } : false),
+  editor.Components.addType('gjsbuilder-field', {
+    isComponent: (el) => (el.hasAttribute?.('data-gjsbuilder-field') ? { type: 'gjsbuilder-field' } : false),
     model: {
       defaults: {
         name: 'Field',
         tagName: 'div',
-        classes: ['trellis-field'],
+        classes: ['gjsbuilder-field'],
         droppable: false,
         editable: false,
         traits: [],
@@ -188,11 +188,11 @@ export function registerFieldTypes(editor: Editor): void {
         this.set('traits', traitsFor(type) as never);
         this.set('name', `${FIELD_TYPES.find((f) => f.type === type)?.block ?? 'Field'}`);
         // Names stay machine-safe and unique in the form; they become the submission's keys.
-        this.on('change:attributes:data-trellis-field', () => {
-          const raw = String(this.getAttributes()['data-trellis-field'] ?? '');
+        this.on('change:attributes:data-gjsbuilder-field', () => {
+          const raw = String(this.getAttributes()['data-gjsbuilder-field'] ?? '');
           const clean = uniqueName(raw || type, fieldNames(editor, this));
           if (clean !== raw) {
-            this.addAttributes({ 'data-trellis-field': clean });
+            this.addAttributes({ 'data-gjsbuilder-field': clean });
           }
         });
       },
@@ -207,18 +207,18 @@ export function registerFieldTypes(editor: Editor): void {
       renderPreview(this: any) {
         // View-only DOM: the stored placeholder stays empty.
         const a = this.model.getAttributes();
-        this.el.innerHTML = `<div class="mb-3 trellis-field__preview">${fieldPreview(a)}</div>`;
+        this.el.innerHTML = `<div class="mb-3 gjsbuilder-field__preview">${fieldPreview(a)}</div>`;
       },
     } as never,
   });
 
   // A dropped or pasted field gets a free name.
   editor.on('component:add', (c: Component) => {
-    if (c.get('type') === 'trellis-field') {
-      const raw = String(c.getAttributes()['data-trellis-field'] ?? '');
+    if (c.get('type') === 'gjsbuilder-field') {
+      const raw = String(c.getAttributes()['data-gjsbuilder-field'] ?? '');
       const taken = fieldNames(editor, c);
       if (!raw || taken.has(raw)) {
-        c.addAttributes({ 'data-trellis-field': uniqueName(raw || c.getAttributes()['data-type'] || 'field', taken) });
+        c.addAttributes({ 'data-gjsbuilder-field': uniqueName(raw || c.getAttributes()['data-type'] || 'field', taken) });
       }
     }
   });
@@ -227,7 +227,7 @@ export function registerFieldTypes(editor: Editor): void {
 export function addFieldBlocks(editor: Editor): void {
   for (const f of FIELD_TYPES) {
     const attributes: Record<string, string> = {
-      'data-trellis-field': f.type === 'submit' ? 'submit' : machineName(f.label),
+      'data-gjsbuilder-field': f.type === 'submit' ? 'submit' : machineName(f.label),
       'data-type': f.type,
       'data-label': f.label,
     };
@@ -237,11 +237,11 @@ export function addFieldBlocks(editor: Editor): void {
     if (f.type === 'consent') {
       attributes['data-required'] = '1';
     }
-    editor.Blocks.add(`trellis-field-${f.type}`, {
+    editor.Blocks.add(`gjsbuilder-field-${f.type}`, {
       label: f.block,
       category: 'Form fields',
       media: f.icon,
-      content: { type: 'trellis-field', attributes },
+      content: { type: 'gjsbuilder-field', attributes },
     });
   }
 }
@@ -250,20 +250,20 @@ export function addFieldBlocks(editor: Editor): void {
 export function registerFormBlock(editor: Editor, forms: FormInfo[], api: JoomlaApi): void {
   const byId = new Map(forms.map((f) => [String(f.id), f]));
 
-  editor.Components.addType('trellis-form', {
-    isComponent: (el) => (el.hasAttribute?.('data-trellis-form') ? { type: 'trellis-form' } : false),
+  editor.Components.addType('gjsbuilder-form', {
+    isComponent: (el) => (el.hasAttribute?.('data-gjsbuilder-form') ? { type: 'gjsbuilder-form' } : false),
     model: {
       defaults: {
         name: 'Form',
         tagName: 'div',
-        classes: ['trellis-form'],
+        classes: ['gjsbuilder-form'],
         droppable: false,
         editable: false,
-        attributes: { 'data-trellis-form': '' },
+        attributes: { 'data-gjsbuilder-form': '' },
         traits: [
           {
             type: 'select',
-            name: 'data-trellis-form',
+            name: 'data-gjsbuilder-form',
             label: 'Form',
             options: [{ id: '', label: '- Choose -' }, ...forms.map((f) => ({ id: String(f.id), label: f.title + (f.published ? '' : ' (unpublished)') }))],
           },
@@ -274,11 +274,11 @@ export function registerFormBlock(editor: Editor, forms: FormInfo[], api: Joomla
       editor,
       api,
       (model) => {
-        const id = Number(model.getAttributes()['data-trellis-form']);
+        const id = Number(model.getAttributes()['data-gjsbuilder-form']);
         return id ? { type: 'form', id, chrome: 'none' } : null;
       },
       (model) => {
-        const f = byId.get(String(model.getAttributes()['data-trellis-form']));
+        const f = byId.get(String(model.getAttributes()['data-gjsbuilder-form']));
         return f ? `Form: ${f.title}` : 'Form';
       },
       'Choose a form in the settings panel.',
@@ -287,11 +287,11 @@ export function registerFormBlock(editor: Editor, forms: FormInfo[], api: Joomla
 
   const icon = svg('<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 7h10M7 11h10M7 15h5"/>');
   for (const f of forms) {
-    editor.Blocks.add(`trellis-form-${f.id}`, {
-      label: `${escapeHtml(f.title)}${f.published ? '' : '<small class="trellis-block__meta">unpublished</small>'}`,
+    editor.Blocks.add(`gjsbuilder-form-${f.id}`, {
+      label: `${escapeHtml(f.title)}${f.published ? '' : '<small class="gjsbuilder-block__meta">unpublished</small>'}`,
       category: 'Joomla forms',
       media: icon,
-      content: { type: 'trellis-form', attributes: { 'data-trellis-form': String(f.id) } },
+      content: { type: 'gjsbuilder-form', attributes: { 'data-gjsbuilder-form': String(f.id) } },
     });
   }
 }

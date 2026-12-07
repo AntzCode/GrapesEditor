@@ -1,8 +1,8 @@
 node_modules/
 dist/
 # Built by `npm run build` (vite) from editor/src
-extensions/plg_editors_trellis/media/js/
-extensions/plg_editors_trellis/media/css/trellis-editor.css
+extensions/plg_editors_gjsbuilder/media/js/
+extensions/plg_editors_gjsbuilder/media/css/gjsbuilder-editor.css
 *.log
 .env
 test-results/

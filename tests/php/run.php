@@ -1,15 +1,15 @@
 <?php
 
 /**
- * Plain PHP unit tests for Trellis services that don't need Joomla (no PHPUnit dependency).
+ * Plain PHP unit tests for Grapes Builder services that don't need Joomla (no PHPUnit dependency).
  * Run: npm run test:php
  */
 
 define('_JEXEC', 1);
 
-require __DIR__ . '/../../extensions/com_trellis/administrator/src/Service/FormSchema.php';
-require __DIR__ . '/../../extensions/com_trellis/administrator/src/Service/FormLayout.php';
-require __DIR__ . '/../../extensions/com_trellis/administrator/src/Service/CssSanitiser.php';
+require __DIR__ . '/../../extensions/com_gjsbuilder/administrator/src/Service/FormSchema.php';
+require __DIR__ . '/../../extensions/com_gjsbuilder/administrator/src/Service/FormLayout.php';
+require __DIR__ . '/../../extensions/com_gjsbuilder/administrator/src/Service/CssSanitiser.php';
 
 $failures = 0;
 $count    = 0;

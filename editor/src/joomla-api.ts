@@ -1,4 +1,4 @@
-import type { TrellisOptions } from './editor';
+import type { GjsBuilderOptions } from './editor';
 
 export interface ModuleInfo {
   id: number;
@@ -40,7 +40,7 @@ export interface PreviewRequest {
 
 /** The builder's server endpoints (docs/09). Admin endpoints use the session and X-CSRF-Token. */
 export class JoomlaApi {
-  constructor(private readonly opts: TrellisOptions) {}
+  constructor(private readonly opts: GjsBuilderOptions) {}
 
   async modules(): Promise<ModulesData> {
     return this.adminGet<ModulesData>(this.opts.endpoints.modules);
@@ -85,7 +85,7 @@ async function unwrap<T>(res: Response): Promise<T> {
 }
 
 /** The article's language field when there is one, else what the server passed. */
-function currentLanguage(opts: TrellisOptions): string {
+function currentLanguage(opts: GjsBuilderOptions): string {
   const field = document.getElementById('jform_language') as HTMLSelectElement | null;
   return field?.value || opts.language || '*';
 }

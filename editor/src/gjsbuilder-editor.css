@@ -1,0 +1,154 @@
+gjsbuilder-editor {
+  display: block;
+  position: relative;
+}
+
+/* The builder follows Atum's colour scheme: light by default, dark when Atum sets data-color-scheme="dark"
+   (chosen by the user, or by "follow the OS"). GrapesJS draws its UI from these variables; its own
+   defaults are a dark theme. Accents use Atum's link colour, which the template lets sites set. */
+gjsbuilder-editor {
+  --gjs-primary-color: #fff;
+  --gjs-secondary-color: #212529;
+  --gjs-tertiary-color: var(--template-bg-dark, #1c3d5a);
+  --gjs-quaternary-color: var(--link-color, #2a69b8);
+  --gjs-main-color: #fff;
+  --gjs-font-color: #343a40;
+  --gjs-font-color-active: #000;
+  --gjs-main-dark-color: rgba(0, 0, 0, 0.05);
+  --gjs-main-light-color: rgba(0, 0, 0, 0.04);
+  --gjs-secondary-dark-color: rgba(0, 0, 0, 0.08);
+  --gjs-secondary-light-color: rgba(0, 0, 0, 0.6);
+  --gjs-soft-light-color: rgba(0, 0, 0, 0.02);
+  --gjs-light-border: rgba(0, 0, 0, 0.1);
+  --gjs-arrow-color: rgba(0, 0, 0, 0.6);
+  --gjs-dark-text-shadow: transparent;
+  --gjs-color-highlight: var(--link-color, #2a69b8);
+}
+
+/* Class tags sit on the tertiary colour in both schemes. */
+gjsbuilder-editor .gjs-clm-tag {
+  color: #fff;
+}
+
+:root[data-color-scheme="dark"] gjsbuilder-editor {
+  --gjs-primary-color: #1e2732;
+  --gjs-secondary-color: #dee2e6;
+  --gjs-tertiary-color: #2c4a6b;
+  --gjs-main-color: #1e2732;
+  --gjs-font-color: #ced4da;
+  --gjs-font-color-active: #f8f9fa;
+  --gjs-main-dark-color: rgba(0, 0, 0, 0.25);
+  --gjs-main-light-color: rgba(255, 255, 255, 0.08);
+  --gjs-secondary-dark-color: rgba(0, 0, 0, 0.15);
+  --gjs-secondary-light-color: rgba(255, 255, 255, 0.7);
+  --gjs-soft-light-color: rgba(255, 255, 255, 0.015);
+  --gjs-light-border: rgba(255, 255, 255, 0.08);
+  --gjs-arrow-color: rgba(255, 255, 255, 0.7);
+  --gjs-dark-text-shadow: rgba(0, 0, 0, 0.2);
+}
+
+/* GrapesJS sets an inline height:100% on its container; the mount needs a definite height of its own, or
+   the editor's percentage heights resolve to zero and the canvas collapses. */
+gjsbuilder-editor .gjsbuilder-editor__mount {
+  height: max(78vh, 480px) !important;
+  border: 1px solid var(--template-bg-dark-20, #ccc);
+}
+
+gjsbuilder-editor.gjsbuilder-editor--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: var(--body-bg, #fff);
+}
+
+gjsbuilder-editor.gjsbuilder-editor--fullscreen .gjsbuilder-editor__mount {
+  height: 100vh !important;
+  border: 0;
+}
+
+html.gjsbuilder-noscroll {
+  overflow: hidden;
+}
+
+/* GrapesJS' UI uses Font Awesome 4 names; Joomla ships Font Awesome 6 with its own "fa" mapping. */
+gjsbuilder-editor .gjs-pn-btn.fa {
+  font-family: "Font Awesome 6 Free", FontAwesome, sans-serif;
+  font-weight: 900;
+}
+
+.gjsbuilder-block__meta {
+  display: block;
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+
+/* GrapesJS fills block icons; ours are outline drawings. */
+gjsbuilder-editor .gjs-block svg {
+  fill: none;
+}
+
+.gjsbuilder-dialog {
+  width: min(1100px, 92vw);
+  height: min(800px, 88vh);
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
+}
+.gjsbuilder-dialog[open] { display: flex; flex-direction: column; }
+.gjsbuilder-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.gjsbuilder-dialog__head { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 1rem; border-bottom: 1px solid #ddd; }
+.gjsbuilder-dialog__frame { flex: 1; width: 100%; border: 0; }
+
+.gjsbuilder-link-trait { display: flex; flex-direction: column; gap: 0.3rem; width: 100%; }
+.gjsbuilder-link-trait__href { width: 100%; }
+.gjsbuilder-link-trait__picked { font-size: 0.85em; opacity: 0.8; }
+.gjsbuilder-link-trait__buttons { display: flex; gap: 0.3rem; }
+.gjsbuilder-link-trait__buttons button { flex: 1; cursor: pointer; }
+
+.gjsbuilder-media__where { display: flex; align-items: center; gap: 0.75rem; }
+.gjsbuilder-media__crumbs { display: flex; align-items: center; gap: 0.25rem; }
+.gjsbuilder-media__crumbs button { border: 0; background: none; color: var(--link-color, #2a69b8); cursor: pointer; padding: 0.1rem 0.2rem; }
+.gjsbuilder-media__body { flex: 1; overflow: auto; padding: 1rem; }
+.gjsbuilder-media__msg { margin: 0 0 1rem; }
+.gjsbuilder-media__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
+.gjsbuilder-media__item { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; width: 100%; height: 100%;
+  padding: 0.5rem; border: 1px solid #ddd; border-radius: 0.3rem; background: #fff; cursor: pointer; font-size: 0.8rem; word-break: break-all; }
+.gjsbuilder-media__item:hover, .gjsbuilder-media__item:focus-visible { border-color: var(--template-link-color, #2a69b8); }
+.gjsbuilder-media__item img { width: 100%; height: 100px; object-fit: contain; background: #f4f4f4; }
+.gjsbuilder-media__dir span[aria-hidden] { font-size: 2.5rem; line-height: 100px; }
+
+/* Save buttons: only needed when fullscreen hides Joomla's toolbar. */
+gjsbuilder-editor .gjs-pn-panel#gjs-pn-gjsbuilder-actions,
+gjsbuilder-editor .gjs-pn-gjsbuilder-actions {
+  display: none;
+  left: 140px;
+  top: 0;
+  padding: 4px;
+}
+gjsbuilder-editor.gjsbuilder-editor--fullscreen .gjs-pn-gjsbuilder-actions {
+  display: flex;
+  gap: 6px;
+}
+gjsbuilder-editor .gjsbuilder-action {
+  padding: 2px 12px;
+  border-radius: 3px;
+  background: #2f7d32;
+  color: #fff;
+  font: 600 12px/22px system-ui, sans-serif;
+}
+
+.gjsbuilder-html-dialog__code {
+  flex: 1;
+  margin: 0 1rem;
+  padding: 0.75rem;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid #ccc;
+  border-radius: 0.25rem;
+  resize: none;
+}
+.gjsbuilder-html-dialog__note {
+  margin: 0.5rem 1rem 1rem;
+  font-size: 0.85em;
+  opacity: 0.8;
+}

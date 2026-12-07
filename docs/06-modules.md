@@ -11,10 +11,10 @@ The block panel gets a **"Joomla" tab** with these groups:
 | **Modules** | Every site module (`client_id = 0`, not trashed) as a draggable tile, grouped by module type (Menu, Custom, Articles - Latest…). Each tile shows the title, type icon, position, published state, access and language. Includes search, filters (type, position, language, state) and a virtualized list for sites with hundreds of modules. | P |
 | **Module position** | One tile. On drop, pick a position name from the list of positions in use and the template's positions. | P |
 | **New module…** | Pick a module type, open the `com_modules` edit screen in a dialog, and on save put the new module id in place. Uses the "No pages" assignment and position "none" by default. | 1 |
-| **Forms** | Trellis forms (see [07](07-forms.md)) | P |
+| **Forms** | Grapes Builder forms (see [07](07-forms.md)) | P |
 | **Dynamic** | Articles list and other server-rendered blocks | 1 |
 
-**Dropping a module tile** creates a `trellis-module` component with these traits:
+**Dropping a module tile** creates a `gjsbuilder-module` component with these traits:
 
 | Trait | Options |
 |---|---|
@@ -33,15 +33,15 @@ The block panel gets a **"Joomla" tab** with these groups:
 ## Placeholder format
 
 ```html
-<div class="trellis-module" data-trellis-module="123" data-trellis-chrome="card"
-     data-trellis-showtitle="inherit" data-trellis-title="Latest news"></div>
-<div class="trellis-position" data-trellis-position="sidebar-right" data-trellis-chrome="html5"></div>
+<div class="gjsbuilder-module" data-gjsbuilder-module="123" data-gjsbuilder-chrome="card"
+     data-gjsbuilder-showtitle="inherit" data-gjsbuilder-title="Latest news"></div>
+<div class="gjsbuilder-position" data-gjsbuilder-position="sidebar-right" data-gjsbuilder-chrome="html5"></div>
 ```
 
 The element is **always empty**, which lets the content plugin match it with a simple, safe regex:
 
 ```
-<div\b[^>]*\bdata-trellis-module="(\d+)"[^>]*>\s*</div>
+<div\b[^>]*\bdata-gjsbuilder-module="(\d+)"[^>]*>\s*</div>
 ```
 
 We considered putting `{loadmoduleid 123}` inside the element as a fallback for when our plugin is disabled, and rejected it, for three reasons:
@@ -50,7 +50,7 @@ We considered putting `{loadmoduleid 123}` inside the element as a fallback for 
 2. `{loadmoduleid}` always renders with chrome `none`, so it ignores our chrome (confirmed in the 5.4 source).
 3. `{loadmoduleid}` only finds modules that are **assigned to the current menu item** (see below), so the fallback would often render nothing anyway.
 
-`data-trellis-title` is only a hint for the editor and the HTML-parse fallback. It is never trusted at render time.
+`data-gjsbuilder-title` is only a hint for the editor and the HTML-parse fallback. It is never trusted at render time.
 
 - The editor always writes attribute values HTML-escaped (`&gt;`, `&quot;`), so a module title containing `>` cannot break the `[^>]*` match.
 - **(verify, S6)** Check that the text filter does not un-escape these values. If it does, drop the title attribute.
@@ -68,7 +68,7 @@ In the 5.4 source (confirmed), `getModuleById()` only searches the list from `Mo
 
 So a module meant only for embedding (assignment "No pages", the usual way to do it) is **never found**. That is a well-known `{loadmoduleid}` gotcha.
 
-### Trellis module loader (`ModuleLoader` service in com_trellis)
+### Grapes Builder module loader (`ModuleLoader` service in com_gjsbuilder)
 
 1. Query `#__modules` (joined with `#__extensions` to check `enabled = 1`) by id, selecting the same columns `getModuleList()` selects (`id, title, module, position, content, showtitle, params, menuid, style…`). Filter on:
    - `client_id = 0`
@@ -77,7 +77,7 @@ So a module meant only for embedding (assignment "No pages", the usual way to do
    - `publish_up`/`publish_down` against now
    - language in (current, `*`) when the language filter is active
 2. **Menu assignment is ignored by default.** The placement itself is the assignment. The optional per-placement trait "respect menu assignment" enforces it through `#__modules_menu`, using the same semantics as core (positive, negative, all).
-3. Trigger `onPrepareModuleList`-like extension points? **No.** Core events stay untouched. Instead we fire our own `onTrellisBeforeModuleRender($module, $placement)`, so that plugins (Advanced Module Manager-style tools) can veto or modify.
+3. Trigger `onPrepareModuleList`-like extension points? **No.** Core events stay untouched. Instead we fire our own `onGjsBuilderBeforeModuleRender($module, $placement)`, so that plugins (Advanced Module Manager-style tools) can veto or modify.
 4. Render with `ModuleHelper::renderModule($module, ['style' => $chrome, ...])`:
    - **Gotcha (confirmed):** if the module's own Advanced → "Module Style" param is set, it **overrides** the passed `style`. The editor shows the effective chrome in the trait, as "Module overrides: card".
 5. Module caching (the module's own `cache` param) is handled inside `renderModule()`.
@@ -87,7 +87,7 @@ So a module meant only for embedding (assignment "No pages", the usual way to do
 - Use `ModuleHelper::getModules($position)`. That **does** respect menu assignment, which is the expected behavior for positions.
 - Render each module with the chosen chrome.
 
-**Recursion:** a module may be a `mod_custom` that holds Trellis content with another module placeholder.
+**Recursion:** a module may be a `mod_custom` that holds Grapes Builder content with another module placeholder.
 - Keep a render stack of module ids, and refuse cycles.
 - Cap the depth at 3.
 - Admins see a debug notice when either limit is hit.
@@ -105,14 +105,14 @@ So a module meant only for embedding (assignment "No pages", the usual way to do
 
 **Solution: a signed site preview endpoint.**
 
-1. The editor asks the admin endpoint `com_trellis` `task=preview.sign` for a token. The admin side checks that the user can edit the item. It returns:
+1. The editor asks the admin endpoint `com_gjsbuilder` `task=preview.sign` for a token. The admin side checks that the user can edit the item. It returns:
    ```
    HMAC-SHA256(secret, json{type:"module", id, chrome, lang, itemid, viewlevels, exp: now+300})
    ```
    The key is derived from the site `secret`.
 2. The canvas POSTs the token in the request body, not in the URL, to the site endpoint:
    ```
-   POST index.php?option=com_trellis&task=preview.render&format=json
+   POST index.php?option=com_gjsbuilder&task=preview.render&format=json
    ```
    The site side checks the signature and expiry, then renders with the **view levels in the token**. A guest site session therefore previews Registered-only modules as the editing user would see them.
 3. Response:
@@ -134,7 +134,7 @@ So a module meant only for embedding (assignment "No pages", the usual way to do
 
 ## Permissions
 
-- **Listing modules** needs `core.manage` on `com_modules`, or a Trellis permission `trellis.modules.embed` (configurable). Otherwise authors see the module tiles as read-only, or not at all (plugin setting).
+- **Listing modules** needs `core.manage` on `com_modules`, or a Grapes Builder permission `gjsbuilder.modules.embed` (configurable). Otherwise authors see the module tiles as read-only, or not at all (plugin setting).
 - **"Edit module"** follows `core.edit` on the module's asset.
 - An author **cannot elevate access** by embedding a module: at render time, the visitor's view levels are always enforced.
 
