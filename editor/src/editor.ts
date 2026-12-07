@@ -38,6 +38,20 @@ hr#system-readmore::after { content: "Read more"; position: absolute; top: -0.8e
 .trellis-preview__note { display: block; font: italic 12px/1.6 system-ui, sans-serif; color: #666; padding: .5em; }
 `;
 
+/**
+ * GrapesJS writes margin, padding and border-radius as one shorthand (`margin: 0 0 0 0`), so setting one
+ * side sets the other three to 0 and a cleared side comes back as 0. Written per side instead, each side
+ * can be set or cleared on its own and falls back to the theme's value. Stored shorthands still load.
+ */
+function detachSides(editor: Editor): void {
+  // The Style Manager builds its properties when the editor loads.
+  editor.onReady(() => {
+    for (const [sector, name] of [['dimension', 'margin'], ['dimension', 'padding'], ['decorations', 'border-radius']]) {
+      editor.StyleManager.getProperty(sector, name)?.set('detached', true);
+    }
+  });
+}
+
 export function createEditor(mount: HTMLElement, opts: TrellisOptions): Editor {
   const editor = grapesjs.init({
     container: mount,
@@ -71,6 +85,7 @@ export function createEditor(mount: HTMLElement, opts: TrellisOptions): Editor {
   registerBlocks(editor);
   addPanels(editor);
   styleWithClasses(editor);
+  detachSides(editor);
 
   return editor;
 }

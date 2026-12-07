@@ -228,3 +228,36 @@ test('outside fullscreen the canvas and panels are visible and usable', async ({
   await page.locator('.gjs-pn-btn.fa-th-large').click();
   await expect(page.locator('.gjs-block', { hasText: 'Section' })).toBeVisible();
 });
+
+test('style panel: one side of margin, padding or radius is set and cleared on its own', async ({ page }) => {
+  await newArticle(page, `S1 sides ${run}`);
+  await withEditor(page, (editor) => {
+    editor.addComponents('<p>Sides</p>');
+    editor.select(editor.getWrapper().find('p')[0]);
+    editor.Panels.getButton('views', 'open-sm')?.set('active', true);
+    editor.StyleManager.getSector('dimension')?.setOpen(true);
+    editor.StyleManager.getSector('decorations')?.setOpen(true);
+  });
+  const css = () => withEditor(page, (editor) => editor.getCss({ avoidProtected: true }) as string);
+
+  for (const side of ['margin-bottom', 'padding-left', 'border-top-left-radius']) {
+    const input = page.locator(`.gjs-sm-property__${side} input`).first();
+    await input.fill('0');
+    await input.press('Tab');
+    const set = await css();
+    expect(set).toContain(`${side}:0px`);
+    expect(set, 'the other sides stay unset').not.toMatch(/(margin|padding|border-radius):/);
+    await input.fill('');
+    await input.press('Tab');
+    expect(await css()).not.toContain(side);
+    await expect(input).toHaveValue('');
+  }
+
+  // A shorthand stored before this change still shows per side.
+  const values = await withEditor(page, (editor) => {
+    editor.getSelectedToStyle().setStyle({ margin: '1px 2px 3px 4px' });
+    editor.StyleManager.select(editor.getSelected());
+    return editor.StyleManager.getProperty('dimension', 'margin').getValues({ byName: true });
+  });
+  expect(values).toMatchObject({ 'margin-top': '1px', 'margin-right': '2px', 'margin-bottom': '3px', 'margin-left': '4px' });
+});
