@@ -3,6 +3,50 @@ trellis-editor {
   position: relative;
 }
 
+/* The builder follows Atum's colour scheme: light by default, dark when Atum sets data-color-scheme="dark"
+   (chosen by the user, or by "follow the OS"). GrapesJS draws its UI from these variables; its own
+   defaults are a dark theme. Accents use Atum's link colour, which the template lets sites set. */
+trellis-editor {
+  --gjs-primary-color: #fff;
+  --gjs-secondary-color: #212529;
+  --gjs-tertiary-color: var(--template-bg-dark, #1c3d5a);
+  --gjs-quaternary-color: var(--link-color, #2a69b8);
+  --gjs-main-color: #fff;
+  --gjs-font-color: #343a40;
+  --gjs-font-color-active: #000;
+  --gjs-main-dark-color: rgba(0, 0, 0, 0.05);
+  --gjs-main-light-color: rgba(0, 0, 0, 0.04);
+  --gjs-secondary-dark-color: rgba(0, 0, 0, 0.08);
+  --gjs-secondary-light-color: rgba(0, 0, 0, 0.6);
+  --gjs-soft-light-color: rgba(0, 0, 0, 0.02);
+  --gjs-light-border: rgba(0, 0, 0, 0.1);
+  --gjs-arrow-color: rgba(0, 0, 0, 0.6);
+  --gjs-dark-text-shadow: transparent;
+  --gjs-color-highlight: var(--link-color, #2a69b8);
+}
+
+/* Class tags sit on the tertiary colour in both schemes. */
+trellis-editor .gjs-clm-tag {
+  color: #fff;
+}
+
+:root[data-color-scheme="dark"] trellis-editor {
+  --gjs-primary-color: #1e2732;
+  --gjs-secondary-color: #dee2e6;
+  --gjs-tertiary-color: #2c4a6b;
+  --gjs-main-color: #1e2732;
+  --gjs-font-color: #ced4da;
+  --gjs-font-color-active: #f8f9fa;
+  --gjs-main-dark-color: rgba(0, 0, 0, 0.25);
+  --gjs-main-light-color: rgba(255, 255, 255, 0.08);
+  --gjs-secondary-dark-color: rgba(0, 0, 0, 0.15);
+  --gjs-secondary-light-color: rgba(255, 255, 255, 0.7);
+  --gjs-soft-light-color: rgba(255, 255, 255, 0.015);
+  --gjs-light-border: rgba(255, 255, 255, 0.08);
+  --gjs-arrow-color: rgba(255, 255, 255, 0.7);
+  --gjs-dark-text-shadow: rgba(0, 0, 0, 0.2);
+}
+
 /* GrapesJS sets an inline height:100% on its container; the mount needs a definite height of its own, or
    the editor's percentage heights resolve to zero and the canvas collapses. */
 trellis-editor .trellis-editor__mount {
