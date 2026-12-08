@@ -2,7 +2,7 @@ import type { Component, Editor } from 'grapesjs';
 import { escapeHtml } from './modules';
 
 /**
- * Raw HTML block (docs/08), offered only to users with com_gjsbuilder' "gjsbuilder.code" permission.
+ * Raw HTML block (docs/08), offered only to users with com_gjseditor' "gjseditor.code" permission.
  *
  * The permission keeps the block out of everyone else's palette. It is not the security boundary: what
  * any user saves still goes through Joomla's text filter for their groups (docs/10, S6), so a filtered
@@ -21,7 +21,7 @@ export function registerCodeBlock(editor: Editor, allowed: boolean): void {
         // The children are the user's markup; they are edited as a whole, not one by one.
         propagate: ['selectable', 'hoverable', 'draggable', 'droppable', 'copyable', 'removable'] as never,
         selectable: true,
-        traits: allowed ? [{ type: 'button', name: 'edit-html', label: 'HTML', text: 'Edit HTML…', full: true, command: 'gjsbuilder:edit-html' }] : [],
+        traits: allowed ? [{ type: 'button', name: 'edit-html', label: 'HTML', text: 'Edit HTML…', full: true, command: 'gjseditor:edit-html' }] : [],
       },
       init(this: Component) {
         this.components().forEach((child: Component) => child.set({ selectable: false, hoverable: false, draggable: false, droppable: false, editable: false }));
@@ -29,7 +29,7 @@ export function registerCodeBlock(editor: Editor, allowed: boolean): void {
     },
   });
 
-  editor.Commands.add('gjsbuilder:edit-html', {
+  editor.Commands.add('gjseditor:edit-html', {
     run(ed: Editor) {
       const target = ed.getSelected();
       if (target?.get('type') === 't-html') {
@@ -61,14 +61,14 @@ function editAfterDrop(editor: Editor, component: Component): void {
 
 export function openHtmlDialog(editor: Editor, component: Component): void {
   const dialog = document.createElement('dialog');
-  dialog.className = 'gjsbuilder-dialog gjsbuilder-html-dialog';
+  dialog.className = 'gjseditor-dialog gjseditor-html-dialog';
   const current = component.components().map((c: Component) => c.toHTML()).join('\n');
   dialog.innerHTML =
-    `<div class="gjsbuilder-dialog__head"><strong>Edit HTML</strong><span>` +
+    `<div class="gjseditor-dialog__head"><strong>Edit HTML</strong><span>` +
     `<button type="button" class="btn btn-primary btn-sm" data-apply>Apply</button> ` +
     `<button type="button" class="btn btn-secondary btn-sm" data-close>Cancel</button></span></div>` +
-    `<textarea class="gjsbuilder-html-dialog__code" spellcheck="false" aria-label="HTML">${escapeHtml(current)}</textarea>` +
-    `<p class="gjsbuilder-html-dialog__note">Scripts, event handlers and other markup your account's text filter forbids are removed when you save.</p>`;
+    `<textarea class="gjseditor-html-dialog__code" spellcheck="false" aria-label="HTML">${escapeHtml(current)}</textarea>` +
+    `<p class="gjseditor-html-dialog__note">Scripts, event handlers and other markup your account's text filter forbids are removed when you save.</p>`;
 
   const close = () => {
     dialog.close();
@@ -84,7 +84,7 @@ export function openHtmlDialog(editor: Editor, component: Component): void {
     close();
   });
 
-  (document.querySelector('gjsbuilder-editor.gjsbuilder-editor--fullscreen') ?? document.body).append(dialog);
+  (document.querySelector('gjseditor-editor.gjseditor-editor--fullscreen') ?? document.body).append(dialog);
   dialog.showModal();
   dialog.querySelector<HTMLTextAreaElement>('textarea')!.focus();
 }

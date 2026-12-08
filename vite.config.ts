@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 // 'editor-api' is provided by Joomla through its import map, so it stays external.
 export default defineConfig({
   build: {
-    outDir: 'extensions/plg_editors_gjsbuilder/media',
+    outDir: 'extensions/plg_editors_gjseditor/media',
     emptyOutDir: false,
     sourcemap: true,
     minify: true,
@@ -13,8 +13,8 @@ export default defineConfig({
     lib: {
       entry: resolve(import.meta.dirname, 'editor/src/main.ts'),
       formats: ['es'],
-      fileName: () => 'js/gjsbuilder-editor.js',
-      cssFileName: 'css/gjsbuilder-editor',
+      fileName: () => 'js/gjseditor-editor.js',
+      cssFileName: 'css/gjseditor-editor',
     },
     rollupOptions: {
       external: ['editor-api'],

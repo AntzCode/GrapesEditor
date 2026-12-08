@@ -1,4 +1,4 @@
-# Spike S6: Joomla text filters versus Grapes Builder markup
+# Spike S6: Joomla text filters versus Grapes Editor markup
 
 - **Date:** 2026-12-07
 - **Site:** Joomla 5.4.12 lab, with default Global Configuration → Text Filters
@@ -29,14 +29,14 @@ Administrator, Editor and Author gave identical results.
 | `style="..."` attribute | **kept** |
 | `role`, `aria-*`, `tabindex` | **kept** |
 | `<details>`/`<summary>`, `<figure>`, `<img loading width height>` | kept (re-serialized) |
-| Empty marker `<div data-gjsbuilder-module="123" ...></div>` | **kept** byte-identical |
+| Empty marker `<div data-gjseditor-module="123" ...></div>` | **kept** byte-identical |
 | `<style>` | tag removed, **CSS text left as visible text** |
 | `<script>` | tag removed, script text left as visible text |
 | `on*=` handlers | removed |
 | `href="javascript:..."` | `href` removed |
 | `<iframe>` | removed entirely |
 | `<form action>` | `action` removed |
-| Custom elements (`<gjsbuilder-x>`) | tag removed, content kept |
+| Custom elements (`<gjseditor-x>`) | tag removed, content kept |
 | Valueless boolean attributes (`controls`, `playsinline`, `hidden`) | **removed**. `controls="controls"` and `muted=""` are kept. |
 | camelCase attributes (`viewBox`) | **lowercased**, so inline SVG breaks |
 | Void elements | re-serialized as XHTML (`<hr>` → `<hr />`, `<img ... />`) |
@@ -44,7 +44,7 @@ Administrator, Editor and Author gave identical results.
 ## Consequences for the design
 
 1. **The marker design survives as planned.** Doc wrappers and module and form placeholders pass untouched, so no change is needed.
-2. **The filter re-serializes HTML,** so the stored text differs from what the editor exported (`<hr>` → `<hr />` and so on). **The `html_hash` must be computed server-side from the text as stored (after filtering), never by the client.** On load, the hash is compared against the stored article text. Implemented in `plg_content_gjsbuilder`.
+2. **The filter re-serializes HTML,** so the stored text differs from what the editor exported (`<hr>` → `<hr />` and so on). **The `html_hash` must be computed server-side from the text as stored (after filtering), never by the client.** On load, the hash is compared against the stored article text. Implemented in `plg_content_gjseditor`.
 3. **The editor must export boolean attributes with values** (`controls="controls"`, `playsinline="playsinline"`). Otherwise filtered users lose them silently.
 4. **No inline SVG** for filtered users. Icons use the icon font or `<img src="...svg">`, as already planned.
 5. **No custom elements in stored content.** We already use `div` plus data attributes.

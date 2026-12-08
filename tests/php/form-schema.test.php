@@ -1,6 +1,12 @@
 <?php
 
-use AntzCode\Component\GjsBuilder\Administrator\Service\FormSchema;
+/**
+ * @package     GjsEditor
+ * @copyright   (C) 2026 AntzCode
+ * @license     GNU General Public License version 2 or later; see LICENSE
+ */
+
+use AntzCode\Component\GjsEditor\Administrator\Service\FormSchema;
 
 $schema = new FormSchema([
     'fields' => [

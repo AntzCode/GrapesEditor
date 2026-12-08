@@ -5,21 +5,21 @@ const uuid = '7f3a9c2e-1111-2222-3333-444455556666';
 
 describe('scopeClass', () => {
   it('uses the first 8 hex digits, like the PHP sanitiser', () => {
-    expect(scopeClass(uuid)).toBe('gjsbuilder-d-7f3a9c2e');
+    expect(scopeClass(uuid)).toBe('gjseditor-d-7f3a9c2e');
   });
 });
 
 describe('wrapParts', () => {
   it('wraps a single part', () => {
     expect(wrapParts(['<p>x</p>'], uuid)).toBe(
-      `<div class="gjsbuilder-doc gjsbuilder-d-7f3a9c2e" data-gjsbuilder-doc="${uuid}"><p>x</p></div>`,
+      `<div class="gjseditor-doc gjseditor-d-7f3a9c2e" data-gjseditor-doc="${uuid}"><p>x</p></div>`,
     );
   });
 
   it('wraps intro and full text separately around the readmore', () => {
     const html = wrapParts(['<p>a</p>', '<p>b</p>'], uuid);
-    expect(html).toContain('data-gjsbuilder-part="intro"><p>a</p></div><hr id="system-readmore"><div');
-    expect(html).toContain('data-gjsbuilder-part="full"><p>b</p></div>');
+    expect(html).toContain('data-gjseditor-part="intro"><p>a</p></div><hr id="system-readmore"><div');
+    expect(html).toContain('data-gjseditor-part="full"><p>b</p></div>');
   });
 });
 
@@ -35,9 +35,9 @@ describe('buildScopedCss', () => {
       uuid,
     );
     expect(css).toBe(
-      '.gjsbuilder-d-7f3a9c2e .a,.gjsbuilder-d-7f3a9c2e .b:hover{color:red;}\n' +
-        '.gjsbuilder-d-7f3a9c2e{margin:0;}\n' +
-        '@media (max-width: 767.98px){.gjsbuilder-d-7f3a9c2e .a{display:none;}}',
+      '.gjseditor-d-7f3a9c2e .a,.gjseditor-d-7f3a9c2e .b:hover{color:red;}\n' +
+        '.gjseditor-d-7f3a9c2e{margin:0;}\n' +
+        '@media (max-width: 767.98px){.gjseditor-d-7f3a9c2e .a{display:none;}}',
     );
   });
 

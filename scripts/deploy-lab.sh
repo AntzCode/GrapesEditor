@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 lab="${LAB_DIR:-$(cd .. && pwd)/joomla54-lab}"
-pkg="$(ls -t dist/pkg_gjsbuilder-*.zip | head -1)"
+pkg="$(ls -t dist/pkg_gjseditor-*.zip | head -1)"
 
 [[ -f "$lab/compose.yaml" ]] || { echo "no lab project at $lab (set LAB_DIR)" >&2; exit 1; }
 

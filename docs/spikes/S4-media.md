@@ -6,7 +6,7 @@
 
 ## Result: viable
 
-GrapesJS' asset manager UI is replaced by a Grapes Builder media dialog backed by **com_media's internal JSON API**. Browsing, uploading and permissions all stay com_media's.
+GrapesJS' asset manager UI is replaced by a Grapes Editor media dialog backed by **com_media's internal JSON API**. Browsing, uploading and permissions all stay com_media's.
 
 | Operation | Request |
 |---|---|
@@ -14,7 +14,7 @@ GrapesJS' asset manager UI is replaced by a Grapes Builder media dialog backed b
 | Upload | `POST` to the same URL, JSON `{name, content: <base64>, override: false}` with an `X-CSRF-Token` header (com_media checks `Session::checkToken('json')`, which accepts the header). Returns the new file. |
 | Adapters | From the core `filesystem/local` plugin's directories (default `images` → `local-images`). |
 
-Images are stored with a **site-relative** `src` (`images/x.png`), plus `width`/`height` from com_media (no layout shift) and `data-gjsbuilder-media="local-images:/x.png"`. They display:
+Images are stored with a **site-relative** `src` (`images/x.png`), plus `width`/`height` from com_media (no layout shift) and `data-gjseditor-media="local-images:/x.png"`. They display:
 
 - **on the site**, where `plg_system_sef` prefixes the base path on SEF URLs (the test checks the non-SEF article URL only; a SEF-URL check is still to do);
 - **in the canvas**, through a `<base href>` set to the site root.

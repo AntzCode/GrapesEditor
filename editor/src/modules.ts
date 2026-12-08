@@ -3,7 +3,7 @@ import type { JoomlaApi, ModuleInfo, ModulesData, PreviewRequest } from './jooml
 
 /**
  * Joomla module and module position blocks (docs/06). The stored element is an empty placeholder that
- * plg_content_gjsbuilder renders on the site; the canvas shows a static preview rendered by the site app.
+ * plg_content_gjseditor renders on the site; the canvas shows a static preview rendered by the site app.
  */
 export function registerModuleTypes(editor: Editor, data: ModulesData, api: JoomlaApi): void {
   const dc = editor.Components;
@@ -18,77 +18,77 @@ export function registerModuleTypes(editor: Editor, data: ModulesData, api: Joom
   const modulePreview = (request: (model: Component) => PreviewRequest | null, label: (model: Component) => string) =>
     previewView(editor, api, request, label, 'Choose a module in the settings panel.');
 
-  dc.addType('gjsbuilder-module', {
-    isComponent: (el) => (el.hasAttribute?.('data-gjsbuilder-module') ? { type: 'gjsbuilder-module' } : false),
+  dc.addType('gjseditor-module', {
+    isComponent: (el) => (el.hasAttribute?.('data-gjseditor-module') ? { type: 'gjseditor-module' } : false),
     model: {
       defaults: {
         name: 'Module',
         tagName: 'div',
-        classes: ['gjsbuilder-module'],
+        classes: ['gjseditor-module'],
         droppable: false,
         editable: false,
-        attributes: { 'data-gjsbuilder-module': '', 'data-gjsbuilder-chrome': 'none', 'data-gjsbuilder-showtitle': 'inherit' },
+        attributes: { 'data-gjseditor-module': '', 'data-gjseditor-chrome': 'none', 'data-gjseditor-showtitle': 'inherit' },
         traits: [
           {
             type: 'select',
-            name: 'data-gjsbuilder-module',
+            name: 'data-gjseditor-module',
             label: 'Module',
             options: [{ id: '', label: '- Choose -' }, ...data.modules.map((m) => ({ id: String(m.id), label: moduleLabel(m) }))],
           },
-          { type: 'select', name: 'data-gjsbuilder-chrome', label: 'Chrome', options: chromeOptions },
-          { type: 'select', name: 'data-gjsbuilder-showtitle', label: 'Title', options: titleOptions },
+          { type: 'select', name: 'data-gjseditor-chrome', label: 'Chrome', options: chromeOptions },
+          { type: 'select', name: 'data-gjseditor-showtitle', label: 'Title', options: titleOptions },
         ],
       },
       init(this: Component) {
         // Keep the title hint in step with the chosen module (docs/06: only a hint for the editor).
-        this.on('change:attributes:data-gjsbuilder-module', () => {
-          const m = byId.get(String(this.getAttributes()['data-gjsbuilder-module']));
-          this.addAttributes({ 'data-gjsbuilder-title': m?.title ?? '' });
+        this.on('change:attributes:data-gjseditor-module', () => {
+          const m = byId.get(String(this.getAttributes()['data-gjseditor-module']));
+          this.addAttributes({ 'data-gjseditor-title': m?.title ?? '' });
         });
       },
     },
     view: modulePreview(
       (model) => {
         const a = model.getAttributes();
-        const id = Number(a['data-gjsbuilder-module']);
-        return id ? { type: 'module', id, chrome: a['data-gjsbuilder-chrome'] || 'none', showtitle: a['data-gjsbuilder-showtitle'] } : null;
+        const id = Number(a['data-gjseditor-module']);
+        return id ? { type: 'module', id, chrome: a['data-gjseditor-chrome'] || 'none', showtitle: a['data-gjseditor-showtitle'] } : null;
       },
       (model) => {
         const a = model.getAttributes();
-        const m = byId.get(String(a['data-gjsbuilder-module']));
+        const m = byId.get(String(a['data-gjseditor-module']));
         const override = m?.style ? ` · module style ${m.style} overrides chrome` : '';
         return m ? `Module: ${m.title} (${m.module})${override}` : 'Module';
       },
     ) as never,
   });
 
-  dc.addType('gjsbuilder-position', {
-    isComponent: (el) => (el.hasAttribute?.('data-gjsbuilder-position') ? { type: 'gjsbuilder-position' } : false),
+  dc.addType('gjseditor-position', {
+    isComponent: (el) => (el.hasAttribute?.('data-gjseditor-position') ? { type: 'gjseditor-position' } : false),
     model: {
       defaults: {
         name: 'Module position',
         tagName: 'div',
-        classes: ['gjsbuilder-position'],
+        classes: ['gjseditor-position'],
         droppable: false,
         editable: false,
-        attributes: { 'data-gjsbuilder-position': '', 'data-gjsbuilder-chrome': 'none' },
+        attributes: { 'data-gjseditor-position': '', 'data-gjseditor-chrome': 'none' },
         traits: [
           {
             type: 'select',
-            name: 'data-gjsbuilder-position',
+            name: 'data-gjseditor-position',
             label: 'Position',
             options: [{ id: '', label: '- Choose -' }, ...data.positions.map((p) => ({ id: p, label: p }))],
           },
-          { type: 'select', name: 'data-gjsbuilder-chrome', label: 'Chrome', options: chromeOptions },
+          { type: 'select', name: 'data-gjseditor-chrome', label: 'Chrome', options: chromeOptions },
         ],
       },
     },
     view: modulePreview(
       (model) => {
         const a = model.getAttributes();
-        return a['data-gjsbuilder-position'] ? { type: 'position', position: a['data-gjsbuilder-position'], chrome: a['data-gjsbuilder-chrome'] || 'none' } : null;
+        return a['data-gjseditor-position'] ? { type: 'position', position: a['data-gjseditor-position'], chrome: a['data-gjseditor-chrome'] || 'none' } : null;
       },
-      (model) => `Position: ${model.getAttributes()['data-gjsbuilder-position'] || '(none)'}`,
+      (model) => `Position: ${model.getAttributes()['data-gjseditor-position'] || '(none)'}`,
     ) as never,
   });
 }
@@ -98,26 +98,26 @@ export function addModuleBlocks(editor: Editor, data: ModulesData): void {
   const icon =
     '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/></svg>';
 
-  bm.add('gjsbuilder-position', {
+  bm.add('gjseditor-position', {
     label: 'Module position',
     category: 'Joomla',
     media: icon,
-    content: { type: 'gjsbuilder-position' },
+    content: { type: 'gjseditor-position' },
   });
 
   for (const m of data.modules) {
-    bm.add(`gjsbuilder-module-${m.id}`, {
-      label: `${escapeHtml(m.title)}<small class="gjsbuilder-block__meta">${escapeHtml(m.module.replace(/^mod_/, ''))}${m.published ? '' : ' · unpublished'}</small>`,
+    bm.add(`gjseditor-module-${m.id}`, {
+      label: `${escapeHtml(m.title)}<small class="gjseditor-block__meta">${escapeHtml(m.module.replace(/^mod_/, ''))}${m.published ? '' : ' · unpublished'}</small>`,
       category: 'Joomla modules',
       media: icon,
       attributes: { title: `${m.title} (${m.module}, ${m.position || 'no position'}, ${m.access})` },
       content: {
-        type: 'gjsbuilder-module',
+        type: 'gjseditor-module',
         attributes: {
-          'data-gjsbuilder-module': String(m.id),
-          'data-gjsbuilder-chrome': 'none',
-          'data-gjsbuilder-showtitle': 'inherit',
-          'data-gjsbuilder-title': m.title,
+          'data-gjseditor-module': String(m.id),
+          'data-gjseditor-chrome': 'none',
+          'data-gjseditor-showtitle': 'inherit',
+          'data-gjseditor-title': m.title,
         },
       },
     });
@@ -161,9 +161,9 @@ return {
   showPreview(this: any, html: string, title: string, note: string) {
     // Only the view's DOM changes: the model keeps no children, so the stored element stays empty.
     this.el.innerHTML =
-      `<span class="gjsbuilder-preview__label">${escapeHtml(title)}</span>` +
-      (note ? `<span class="gjsbuilder-preview__note">${escapeHtml(note)}</span>` : '') +
-      `<div class="gjsbuilder-preview">${html}</div>`;
+      `<span class="gjseditor-preview__label">${escapeHtml(title)}</span>` +
+      (note ? `<span class="gjseditor-preview__note">${escapeHtml(note)}</span>` : '') +
+      `<div class="gjseditor-preview">${html}</div>`;
   },
 };
 }
@@ -178,19 +178,19 @@ function injectCanvasStyles(editor: Editor, urls: string[], inline: string[]): v
     return;
   }
   for (const url of urls) {
-    if (!doc.head.querySelector(`link[data-gjsbuilder-preview="${CSS.escape(url)}"]`)) {
+    if (!doc.head.querySelector(`link[data-gjseditor-preview="${CSS.escape(url)}"]`)) {
       const link = doc.createElement('link');
       link.rel = 'stylesheet';
       link.href = url;
-      link.dataset.gjsbuilderPreview = url;
+      link.dataset.gjseditorPreview = url;
       doc.head.append(link);
     }
   }
   for (const css of inline) {
     const key = String(hash(css));
-    if (!doc.head.querySelector(`style[data-gjsbuilder-preview="${key}"]`)) {
+    if (!doc.head.querySelector(`style[data-gjseditor-preview="${key}"]`)) {
       const style = doc.createElement('style');
-      style.dataset.gjsbuilderPreview = key;
+      style.dataset.gjseditorPreview = key;
       style.textContent = css;
       doc.head.append(style);
     }

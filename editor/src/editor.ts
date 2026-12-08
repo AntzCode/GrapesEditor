@@ -2,7 +2,7 @@ import grapesjs, { type Component, type CssRule, type Editor } from 'grapesjs';
 import { registerBlocks } from './blocks';
 import { buildScopedCss, explicitBooleans, unscopeCss, wrapParts, type RuleParts } from './document';
 
-export interface GjsBuilderOptions {
+export interface GjsEditorOptions {
   field: string;
   uuid: string | null;
   project: Record<string, unknown> | null;
@@ -15,9 +15,9 @@ export interface GjsBuilderOptions {
   language: string;
   token: string;
   endpoints: { modules: string; forms: string; sign: string; preview: string; media: string };
-  /** "page" for articles; "form" when editing a com_gjsbuilder form's layout. */
+  /** "page" for articles; "form" when editing a com_gjseditor form's layout. */
   mode: 'page' | 'form';
-  /** com_gjsbuilder "gjsbuilder.code": may add raw HTML blocks. */
+  /** com_gjseditor "gjseditor.code": may add raw HTML blocks. */
   canCode: boolean;
   mediaAdapters: string[];
 }
@@ -25,17 +25,17 @@ export interface GjsBuilderOptions {
 /** CSS that only exists inside the canvas, to make editor-only markers visible. */
 const CANVAS_CSS = `
 * { box-sizing: border-box; }
-.gjsbuilder-field__preview { pointer-events: none; }
+.gjseditor-field__preview { pointer-events: none; }
 body { margin: 0; padding: 1rem; min-height: 100vh; }
 hr#system-readmore { border: 0; border-top: 2px dashed #c00; margin: 2rem 0; position: relative; overflow: visible; }
 hr#system-readmore::after { content: "Read more"; position: absolute; top: -0.8em; left: 50%; transform: translateX(-50%);
   background: #fff; color: #c00; font: 12px/1.6 system-ui, sans-serif; padding: 0 .5em; }
 .t-col:empty, .t-container:empty, .t-section:empty { min-height: 4rem; outline: 1px dashed #bbb; }
 .t-spacer { outline: 1px dashed #ddd; }
-.gjsbuilder-module, .gjsbuilder-position { position: relative; min-height: 3rem; outline: 1px dashed #7a5af8; outline-offset: 2px; }
-.gjsbuilder-preview { pointer-events: none; }
-.gjsbuilder-preview__label { display: block; font: 11px/1.8 system-ui, sans-serif; color: #5b3fd6; background: #f1edff; padding: 0 .5em; }
-.gjsbuilder-preview__note { display: block; font: italic 12px/1.6 system-ui, sans-serif; color: #666; padding: .5em; }
+.gjseditor-module, .gjseditor-position { position: relative; min-height: 3rem; outline: 1px dashed #7a5af8; outline-offset: 2px; }
+.gjseditor-preview { pointer-events: none; }
+.gjseditor-preview__label { display: block; font: 11px/1.8 system-ui, sans-serif; color: #5b3fd6; background: #f1edff; padding: 0 .5em; }
+.gjseditor-preview__note { display: block; font: italic 12px/1.6 system-ui, sans-serif; color: #666; padding: .5em; }
 `;
 
 /**
@@ -52,7 +52,7 @@ function detachSides(editor: Editor): void {
   });
 }
 
-export function createEditor(mount: HTMLElement, opts: GjsBuilderOptions): Editor {
+export function createEditor(mount: HTMLElement, opts: GjsEditorOptions): Editor {
   const editor = grapesjs.init({
     container: mount,
     height: '100%',
@@ -91,7 +91,7 @@ export function createEditor(mount: HTMLElement, opts: GjsBuilderOptions): Edito
 }
 
 /** Load either the stored project or, when there is none (new, legacy or drifted content), the HTML. */
-export function loadContent(editor: Editor, opts: GjsBuilderOptions, html: string): void {
+export function loadContent(editor: Editor, opts: GjsEditorOptions, html: string): void {
   if (opts.project) {
     editor.loadProjectData(opts.project);
     return;
@@ -145,7 +145,7 @@ export function exportCss(editor: Editor, uuid: string): string {
 
 /** Strip document wrappers from stored HTML, keeping the read more between intro and full text. */
 export function unwrapHtml(html: string): string {
-  if (!html.includes('data-gjsbuilder-doc')) {
+  if (!html.includes('data-gjseditor-doc')) {
     return html;
   }
 
@@ -153,7 +153,7 @@ export function unwrapHtml(html: string): string {
   let out = '';
 
   doc.body.childNodes.forEach((node) => {
-    if (node instanceof HTMLElement && node.hasAttribute('data-gjsbuilder-doc')) {
+    if (node instanceof HTMLElement && node.hasAttribute('data-gjseditor-doc')) {
       out += node.innerHTML;
     } else if (node instanceof HTMLElement) {
       out += node.outerHTML;
@@ -183,22 +183,22 @@ function styleWithClasses(editor: Editor): void {
 function addPanels(editor: Editor): void {
   const pn = editor.Panels;
 
-  pn.addPanel({ id: 'gjsbuilder-devices', visible: true });
+  pn.addPanel({ id: 'gjseditor-devices', visible: true });
   pn.addButton('options', [
     { id: 'device-desktop', command: () => editor.setDevice('Desktop'), className: 'fa fa-desktop', attributes: { title: 'Desktop' }, togglable: false },
     { id: 'device-tablet', command: () => editor.setDevice('Tablet'), className: 'fa fa-tablet', attributes: { title: 'Tablet' }, togglable: false },
     { id: 'device-mobile', command: () => editor.setDevice('Mobile'), className: 'fa fa-mobile', attributes: { title: 'Mobile' }, togglable: false },
     { id: 'undo', command: () => editor.UndoManager.undo(), className: 'fa fa-undo', attributes: { title: 'Undo' }, togglable: false },
     { id: 'redo', command: () => editor.UndoManager.redo(), className: 'fa fa-repeat', attributes: { title: 'Redo' }, togglable: false },
-    { id: 'gjsbuilder-fullscreen', command: 'gjsbuilder:fullscreen', className: 'fa fa-expand', attributes: { title: 'Full screen' }, togglable: false },
+    { id: 'gjseditor-fullscreen', command: 'gjseditor:fullscreen', className: 'fa fa-expand', attributes: { title: 'Full screen' }, togglable: false },
   ]);
 
   pn.addPanel({
-    id: 'gjsbuilder-actions',
+    id: 'gjseditor-actions',
     el: undefined,
     buttons: [
-      { id: 'gjsbuilder-save', command: 'gjsbuilder:save', label: 'Save', className: 'gjsbuilder-action', attributes: { title: 'Save' }, togglable: false },
-      { id: 'gjsbuilder-save-close', command: 'gjsbuilder:save-close', label: 'Save & Close', className: 'gjsbuilder-action', attributes: { title: 'Save & Close' }, togglable: false },
+      { id: 'gjseditor-save', command: 'gjseditor:save', label: 'Save', className: 'gjseditor-action', attributes: { title: 'Save' }, togglable: false },
+      { id: 'gjseditor-save-close', command: 'gjseditor:save-close', label: 'Save & Close', className: 'gjseditor-action', attributes: { title: 'Save & Close' }, togglable: false },
     ],
   });
 

@@ -12,15 +12,15 @@
 | Chrome per placement | Yes. `renderModule(['style' => …])` with Cassiopeia's `card` chrome gives `.card` / `.card-header` markup. |
 | Access on the site | A Registered-only module renders nothing for guests. The placeholder element stays, empty. |
 | Module position block | Yes, via `ModuleHelper::getModules()`, so menu assignment applies, as for any position. |
-| Canvas preview rendered by the **site** app | Yes. The admin signs an HMAC token (5 minutes, carrying the user's view levels), and the canvas POSTs it to `com_gjsbuilder` `task=preview.render`. The response holds the HTML plus stylesheet URLs, which are injected into the canvas. Forged tokens get a 403. |
+| Canvas preview rendered by the **site** app | Yes. The admin signs an HMAC token (5 minutes, carrying the user's view levels), and the canvas POSTs it to `com_gjseditor` `task=preview.render`. The response holds the HTML plus stylesheet URLs, which are injected into the canvas. Forged tokens get a 403. |
 | Preview respects the editor's access levels | Yes. A Registered-only module previews for a Super User, using the levels in the token. |
 | **Drag and drop** from the block panel | Yes. Every site module is a tile under "Joomla modules". A real mouse drag into the canvas creates a placement with a live preview. |
-| Stored format | An empty `<div class="gjsbuilder-module" data-gjsbuilder-module="ID" data-gjsbuilder-chrome="…" data-gjsbuilder-showtitle="…" data-gjsbuilder-title="…"></div>`. Our regex matches it on the site, keeping the opening tag so document styles still apply. |
+| Stored format | An empty `<div class="gjseditor-module" data-gjseditor-module="ID" data-gjseditor-chrome="…" data-gjseditor-showtitle="…" data-gjseditor-title="…"></div>`. Our regex matches it on the site, keeping the opening tag so document styles still apply. |
 
 ## Findings
 
 1. **Return JSON through the document, not `$app->close()`.** Echoing and closing skips Joomla's header sending, so status codes such as 403 were lost. With `format=json`, echo the `JsonResponse` and let the application render it.
-2. The admin endpoints sit behind a custom `Dispatcher::checkAccess()`. `builder.*` tasks are open to anyone who can create or edit articles, not only users who can manage com_gjsbuilder.
+2. The admin endpoints sit behind a custom `Dispatcher::checkAccess()`. `builder.*` tasks are open to anyone who can create or edit articles, not only users who can manage com_gjseditor.
 3. Previews are static. Module scripts are not run in the canvas (docs/06), so a slider previews as its markup.
 4. The editor shows when a module's own "Module Style" overrides the placement chrome: "module style X overrides chrome".
 

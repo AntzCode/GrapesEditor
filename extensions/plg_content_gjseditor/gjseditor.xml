@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="content" method="upgrade">
+	<name>plg_content_gjseditor</name>
+	<version>0.2.0</version>
+	<creationDate>2026-12</creationDate>
+	<author>AntzCode</author>
+	<copyright>(C) 2026 AntzCode</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE</license>
+	<description>PLG_CONTENT_GJSEDITOR_XML_DESCRIPTION</description>
+	<namespace path="src">AntzCode\Plugin\Content\GjsEditor</namespace>
+	<files>
+		<folder plugin="gjseditor">services</folder>
+		<folder>src</folder>
+	</files>
+	<media destination="plg_content_gjseditor" folder="media">
+		<folder>css</folder>
+	</media>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/plg_content_gjseditor.ini</language>
+		<language tag="en-GB">en-GB/plg_content_gjseditor.sys.ini</language>
+	</languages>
+</extension>

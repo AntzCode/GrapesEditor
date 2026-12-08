@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="editors" method="upgrade">
+	<name>plg_editors_gjseditor</name>
+	<version>0.2.0</version>
+	<creationDate>2026-12</creationDate>
+	<author>AntzCode</author>
+	<copyright>(C) 2026 AntzCode</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE</license>
+	<description>PLG_EDITORS_GJSEDITOR_XML_DESCRIPTION</description>
+	<namespace path="src">AntzCode\Plugin\Editors\GjsEditor</namespace>
+	<files>
+		<folder plugin="gjseditor">services</folder>
+		<folder>src</folder>
+	</files>
+	<media destination="plg_editors_gjseditor" folder="media">
+		<folder>js</folder>
+		<folder>css</folder>
+	</media>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/plg_editors_gjseditor.ini</language>
+		<language tag="en-GB">en-GB/plg_editors_gjseditor.sys.ini</language>
+	</languages>
+	<config>
+		<fields name="params">
+			<fieldset name="basic">
+				<field
+					name="fallback"
+					type="plugins"
+					folder="editors"
+					label="PLG_EDITORS_GJSEDITOR_FIELD_FALLBACK_LABEL"
+					description="PLG_EDITORS_GJSEDITOR_FIELD_FALLBACK_DESC"
+					default="tinymce"
+					filter="cmd"
+				/>
+				<field
+					name="canvas_styles"
+					type="textarea"
+					label="PLG_EDITORS_GJSEDITOR_FIELD_CANVAS_STYLES_LABEL"
+					description="PLG_EDITORS_GJSEDITOR_FIELD_CANVAS_STYLES_DESC"
+					rows="4"
+					filter="raw"
+				/>
+			</fieldset>
+		</fields>
+	</config>
+</extension>

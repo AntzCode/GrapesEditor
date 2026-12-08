@@ -13,7 +13,7 @@ The Joomla 5 editor provider API (`onEditorSetup` → `AbstractEditorProvider`, 
 | New article: save, reload | pass | Project JSON loads back with no drift. The hash is computed server-side from the stored text (see S6). |
 | Site render | pass | Scoped CSS is added as an inline style through the WebAssetManager. |
 | Read more | pass | Intro and full text each get their own wrapper. The editor shows one document with a read-more marker. |
-| Save as Copy | pass **after a fix** | The copy posted the source's UUID and would have taken over its document. `plg_content_gjsbuilder` now forks it on save: new UUID, rewritten wrapper and scope class, updated article text. |
+| Save as Copy | pass **after a fix** | The copy posted the source's UUID and would have taken over its document. `plg_content_gjseditor` now forks it on save: new UUID, rewritten wrapper and scope class, updated article text. |
 | Drift (text changed outside the builder) | pass | The editor rebuilds from the HTML, reuses the last saved CSS (unscoped), and shows a notice. |
 | Version restore | pass | Old text matches a stored revision by hash, so there is no drift. |
 | Failed server validation (duplicate alias) | pass | `onContentBeforeSave` doesn't run, as predicted. The client `sessionStorage` stash, keyed by UUID and matched on the exact HTML, restores the project. |

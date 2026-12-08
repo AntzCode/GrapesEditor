@@ -35,8 +35,8 @@ test('Read More, Module and Article buttons insert into the builder', async ({ p
   await modal.locator('#filter_search').fill(`id:${moduleId}`);
   await modal.locator('#filter_search').press('Enter');
   await modal.locator(`[data-content-select][data-id="${moduleId}"]`).first().click();
-  await expect(canvas.locator(`.gjsbuilder-module[data-gjsbuilder-module="${moduleId}"]`)).toHaveCount(1);
-  const label = canvas.locator(`.gjsbuilder-module[data-gjsbuilder-module="${moduleId}"] .gjsbuilder-preview__label`);
+  await expect(canvas.locator(`.gjseditor-module[data-gjseditor-module="${moduleId}"]`)).toHaveCount(1);
+  const label = canvas.locator(`.gjseditor-module[data-gjseditor-module="${moduleId}"] .gjseditor-preview__label`);
   await expect(label).toContainText(moduleTitle);
 
   // Article: a link to the article, in its own paragraph.
@@ -52,6 +52,6 @@ test('Read More, Module and Article buttons insert into the builder', async ({ p
   const [[intro, full]] = sql(`SELECT introtext, \`fulltext\` FROM jos_content WHERE id = ${id}`);
   expect(intro).toContain('Intro paragraph');
   expect(intro).not.toContain('{loadmoduleid');
-  expect(full).toMatch(new RegExp(`<div[^>]*data-gjsbuilder-module="${moduleId}"[^>]*></div>`));
+  expect(full).toMatch(new RegExp(`<div[^>]*data-gjseditor-module="${moduleId}"[^>]*></div>`));
   expect(full).toMatch(new RegExp(`<a [^>]*href="[^"]*id=${articleId}[^"]*"[^>]*>${articleTitle}</a>`));
 });

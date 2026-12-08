@@ -2,23 +2,23 @@
 
 ## Core decisions
 
-1. **Forms are first-class entities** (`#__gjsbuilder_forms`). They are not inline markup inside articles.
+1. **Forms are first-class entities** (`#__gjseditor_forms`). They are not inline markup inside articles.
    - A form can be reused on several pages.
    - Submissions belong to a form, not to a page.
    - Copying an article does not silently duplicate a form schema.
 2. **Forms are designed in the same GrapesJS editor**, in "form mode":
-   - opened from Components → Grapes Builder → Forms → Edit, or from a form block in a page through "Edit form", which opens a dialog
+   - opened from Components → Grapes Editor → Forms → Edit, or from a form block in a page through "Edit form", which opens a dialog
    - layout is free: fields sit next to any layout or content block (rows, columns, headings, text, images)
 3. **The schema is the source of truth, not the markup.**
    - On save, the editor extracts a **form schema** (fields, validation, conditions, steps) from the field components.
    - The server validates submissions against the stored schema. Posted markup or client-side rules are never trusted.
 4. **Fields render server-side through JLayouts.**
-   - The stored layout HTML contains **field placeholders**. At render time each placeholder becomes a field rendered from `layouts/gjsbuilder/field/<type>.php`.
+   - The stored layout HTML contains **field placeholders**. At render time each placeholder becomes a field rendered from `layouts/gjseditor/field/<type>.php`.
    - Templates can override these layouts (Bootstrap 5, UIkit, custom).
    - The server controls names, ids, `aria-*`, error messages and re-populated values.
 5. **Page embedding** uses the same empty-placeholder pattern as modules:
    ```html
-   <div class="gjsbuilder-form" data-gjsbuilder-form="5"></div>
+   <div class="gjseditor-form" data-gjseditor-form="5"></div>
    ```
 
 ## Form editor (form mode)
@@ -64,10 +64,10 @@
 | Storage | Store submissions (on/off), store IP (off / anonymized / full), store user agent, retention days |
 | Limits | Max submissions total, per user, per IP per period; open/close dates; "already submitted" message |
 | Spam | Captcha plugin (none / site default / specific), honeypot on, minimum fill time (e.g. 3 s), block disposable domains (v2), own per-IP rate limit (Joomla core has none for this) |
-| Actions | Webhook POST JSON (v1), plugin actions (`onGjsBuilderFormSubmissionActions`), e.g. create a user, an article, a newsletter subscription (v2) |
+| Actions | Webhook POST JSON (v1), plugin actions (`onGjsEditorFormSubmissionActions`), e.g. create a user, an article, a newsletter subscription (v2) |
 | Advanced | Custom submit button handling, multi-step options (progress bar, validate per step) |
 
-## Schema (stored as JSON in `#__gjsbuilder_forms.schema_json`)
+## Schema (stored as JSON in `#__gjseditor_forms.schema_json`)
 
 ```json
 {
@@ -102,14 +102,14 @@
 
 ## Site rendering
 
-- `FormRenderer` (com_gjsbuilder service), called from the content plugin's placeholder expansion (and from a `com_gjsbuilder` `view=form` menu item type for standalone form pages):
+- `FormRenderer` (com_gjseditor service), called from the content plugin's placeholder expansion (and from a `com_gjseditor` `view=form` menu item type for standalone form pages):
   1. Check that the form is published and open (dates, limits), plus access and language.
   2. Substitute field placeholders with JLayout-rendered fields.
      - Ids are prefixed per instance (`tf5-i2-email`), so two forms, or the same form twice on one page, never collide.
      - Values and errors are re-populated from the session after a no-JS failed submit (PRG pattern).
   3. Add hidden inputs: form id, instance key, a render timestamp signed with HMAC (time trap), honeypot field (random visually-hidden name), the captcha plugin's output, and the CSRF token.
-  4. `<form method="post" action="index.php?option=com_gjsbuilder&task=form.submit" enctype=…>`. The action is set server-side at render, not stored, because text filters may strip `action` and because it must be correct for the router.
-  5. Register `gjsbuilder.forms` behavior JS: conditions, steps, AJAX submit, client-side validation using the same rules.
+  4. `<form method="post" action="index.php?option=com_gjseditor&task=form.submit" enctype=…>`. The action is set server-side at render, not stored, because text filters may strip `action` and because it must be correct for the router.
+  5. Register `gjseditor.forms` behavior JS: conditions, steps, AJAX submit, client-side validation using the same rules.
 
 ## Submission pipeline (`task=form.submit`)
 
@@ -125,11 +125,11 @@ flowchart TD
   E --> F[Evaluate conditions, drop hidden fields]
   F --> G[Validate against schema]
   G -- errors --> R[JSON errors / PRG redirect with session state]
-  G -- ok --> H[Event onGjsBuilderFormBeforeStore - plugins may add errors]
+  G -- ok --> H[Event onGjsEditorFormBeforeStore - plugins may add errors]
   H --> I[Store submission + values + files - transaction]
   I --> J[Email actions via Joomla Mailer]
   J --> K[Webhook / plugin actions - queued if slow]
-  K --> L[Event onGjsBuilderFormAfterSubmit]
+  K --> L[Event onGjsEditorFormAfterSubmit]
   L --> M[Respond: message / redirect URL]
 ```
 
@@ -155,14 +155,14 @@ flowchart TD
 
 ## File uploads
 
-- Stored **outside the webroot** if configured, otherwise in `media/com_gjsbuilder/uploads/<form_id>/<yyyy>/<mm>/` with a deny-all `.htaccess` and a `web.config`, under random filenames (no original names on disk).
+- Stored **outside the webroot** if configured, otherwise in `media/com_gjseditor/uploads/<form_id>/<yyyy>/<mm>/` with a deny-all `.htaccess` and a `web.config`, under random filenames (no original names on disk).
 - Validation:
   - extension allow-list per field
   - real MIME sniffing (`finfo`) checked against the extension
   - max size per file and in total
   - images can be re-encoded (strip EXIF) optionally
 - Downloads only through the admin `task=submission.download&id=…` with ACL, never as direct URLs.
-- `#__gjsbuilder_submission_files` keeps the original name, size, MIME and sha256.
+- `#__gjseditor_submission_files` keeps the original name, size, MIME and sha256.
 - Respect `upload_max_filesize` / `post_max_size`. The editor warns when field limits exceed the server limits.
 
 ## Admin: submissions
@@ -181,15 +181,15 @@ flowchart TD
 
 ACL (`access.xml`):
 - `core.manage`, `core.create`, `core.edit`, `core.delete`, `core.edit.state`
-- `gjsbuilder.submissions.view`, `gjsbuilder.submissions.export`, `gjsbuilder.submissions.delete`
+- `gjseditor.submissions.view`, `gjseditor.submissions.export`, `gjseditor.submissions.delete`
 - Per-form assets, so that some users see only some forms' submissions (v1).
 
 ## Privacy and compliance
 
-- `plg_privacy_gjsbuilder`:
+- `plg_privacy_gjseditor`:
   - export (all submissions where any "personal" email field matches the requester's email)
   - removal (anonymize the personal fields, delete the files)
-- Retention: a per-form `retention_days`, purged by `plg_task_gjsbuilder`.
+- Retention: a per-form `retention_days`, purged by `plg_task_gjseditor`.
 - IP storage: off, anonymized (last octet or /64 zeroed), or full.
 - A consent field records its text and version in the submission, so the exact wording that was accepted is kept.
 
@@ -211,8 +211,8 @@ ACL (`access.xml`):
 
 | Event | Use |
 |---|---|
-| `onGjsBuilderFormFieldTypes` | Register new field types: PHP class (filter, validate, render with a JLayout, format for email/CSV) plus a JS component definition asset for the editor |
-| `onGjsBuilderFormBeforeRender` | Change the schema or values before render (prefill from a CRM) |
-| `onGjsBuilderFormValidate` | Add errors |
-| `onGjsBuilderFormBeforeStore` / `onGjsBuilderFormAfterSubmit` | Integrations |
-| `onGjsBuilderFormSubmissionActions` | Provide selectable actions with their own settings form |
+| `onGjsEditorFormFieldTypes` | Register new field types: PHP class (filter, validate, render with a JLayout, format for email/CSV) plus a JS component definition asset for the editor |
+| `onGjsEditorFormBeforeRender` | Change the schema or values before render (prefill from a CRM) |
+| `onGjsEditorFormValidate` | Add errors |
+| `onGjsEditorFormBeforeStore` / `onGjsEditorFormAfterSubmit` | Integrations |
+| `onGjsEditorFormSubmissionActions` | Provide selectable actions with their own settings form |

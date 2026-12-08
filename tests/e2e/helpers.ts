@@ -2,10 +2,10 @@ import { expect, type Page } from '@playwright/test';
 
 /** Log in to the administrator: as the Super User, or as one of the lab's per-group test accounts. */
 export async function adminLogin(page: Page, account?: string): Promise<void> {
-  const user = account ?? process.env.GJSBUILDER_ADMIN_USER;
-  const password = account ? process.env.GJSBUILDER_TEST_PASSWORD : process.env.GJSBUILDER_ADMIN_PASSWORD;
+  const user = account ?? process.env.GJSEDITOR_ADMIN_USER;
+  const password = account ? process.env.GJSEDITOR_TEST_PASSWORD : process.env.GJSEDITOR_ADMIN_PASSWORD;
   if (!user || !password) {
-    throw new Error('Set GJSBUILDER_ADMIN_USER and GJSBUILDER_ADMIN_PASSWORD');
+    throw new Error('Set GJSEDITOR_ADMIN_USER and GJSEDITOR_ADMIN_PASSWORD');
   }
   // Joomla's guided tours can auto-start and navigate away from the page under test: off for this user.
   sql(`UPDATE jos_users SET params = JSON_SET(IF(JSON_VALID(params), params, '{}'), '$.allowTourAutoStart', '0') WHERE username = ${sqlString(user)}`);
@@ -19,7 +19,7 @@ export async function adminLogin(page: Page, account?: string): Promise<void> {
 /** Wait until the builder has mounted GrapesJS and loaded its content. */
 export async function waitForBuilder(page: Page): Promise<void> {
   await page.waitForFunction(() => {
-    const el = document.querySelector('gjsbuilder-editor') as (HTMLElement & { editor?: { getWrapper(): unknown } }) | null;
+    const el = document.querySelector('gjseditor-editor') as (HTMLElement & { editor?: { getWrapper(): unknown } }) | null;
     return !!el?.editor?.getWrapper();
   });
 }
@@ -49,7 +49,7 @@ export function sql(query: string): string[][] {
 
 /** Run a script in the builder page against the GrapesJS editor instance. */
 export async function withEditor<T>(page: Page, fn: (editor: any, el: any) => T): Promise<T> {
-  return page.evaluate(`(${fn.toString()})(document.querySelector('gjsbuilder-editor').editor, document.querySelector('gjsbuilder-editor'))`) as Promise<T>;
+  return page.evaluate(`(${fn.toString()})(document.querySelector('gjseditor-editor').editor, document.querySelector('gjseditor-editor'))`) as Promise<T>;
 }
 
 export async function newArticle(page: Page, title: string, alias?: string): Promise<void> {

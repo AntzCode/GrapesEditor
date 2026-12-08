@@ -1,4 +1,4 @@
-# Spike S7: Grapes Builder output under Joomla caching
+# Spike S7: Grapes Editor output under Joomla caching
 
 - **Date:** 2026-12-07
 - **Site:** Joomla 5.4.12 lab, file cache handler
@@ -24,7 +24,7 @@ The test proves each hit came from the cache: the module's content changes in th
 ## Findings
 
 1. **The site cache lives in `administrator/cache`** (`JPATH_CACHE` since Joomla 4), not `/cache`.
-2. **Module output is cached with the article.** Editing a module embedded by Grapes Builder doesn't show until the com_content cache group (or the page cache) is cleared. Core `{loadmodule}` has the same behavior, so it isn't a regression. v1 should clean the `com_content` and `page` groups when a module that Grapes Builder embeds is saved (`onExtensionAfterSave`), or document the behavior.
+2. **Module output is cached with the article.** Editing a module embedded by Grapes Editor doesn't show until the com_content cache group (or the page cache) is cleared. Core `{loadmodule}` has the same behavior, so it isn't a regression. v1 should clean the `com_content` and `page` groups when a module that Grapes Editor embeds is saved (`onExtensionAfterSave`), or document the behavior.
 3. **Forms:** both cache paths run `Cache::getWorkarounds`, which replaces a cached CSRF token only when it is **exactly** `<input type="hidden" name="<32 hex>" value="1">`. That is `HTMLHelper::_('form.token')` with no extra attributes. Forms must print the token that way. Whether a guest on a page-cached page gets a working session cookie is still to check in the forms slice. `docs/10` already plans a `form.token` refresh endpoint as the fallback.
 4. **Test traps:**
    - The enabled-plugin list is itself cached (group `com_plugins`), so enabling a plugin through SQL is invisible until that group is cleared.

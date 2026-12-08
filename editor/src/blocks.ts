@@ -1,8 +1,8 @@
 import type { Component, Editor } from 'grapesjs';
 
 /**
- * Layout and basic content blocks (prototype set, docs/08). Layout uses Grapes Builder's own small stylesheet
- * (plg_content_gjsbuilder/css/gjsbuilder.css), not the template's Bootstrap.
+ * Layout and basic content blocks (prototype set, docs/08). Layout uses Grapes Editor's own small stylesheet
+ * (plg_content_gjseditor/css/gjseditor.css), not the template's Bootstrap.
  */
 export function registerBlocks(editor: Editor): void {
   const dc = editor.Components;

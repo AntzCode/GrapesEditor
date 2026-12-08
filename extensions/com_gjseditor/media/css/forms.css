@@ -1,0 +1,21 @@
+/* Grapes Editor forms: only what Bootstrap 5 markup doesn't already cover. */
+.gjseditor-hp {
+  position: absolute !important;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.gjseditor-field__required {
+  color: var(--bs-danger, #b02a37);
+}
+.gjseditor-form__status:empty {
+  display: none;
+}
+.gjseditor-form__status:focus {
+  outline: none;
+}
+.gjseditor-form__form[aria-busy="true"] [type="submit"] {
+  opacity: 0.6;
+  pointer-events: none;
+}

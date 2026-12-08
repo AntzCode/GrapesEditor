@@ -1,0 +1,21 @@
+{
+  "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
+  "name": "com_gjseditor",
+  "version": "0.2.0",
+  "description": "Grapes Editor forms",
+  "license": "GPL-2.0-or-later",
+  "assets": [
+    {
+      "name": "com_gjseditor.forms",
+      "type": "style",
+      "uri": "com_gjseditor/forms.css"
+    },
+    {
+      "name": "com_gjseditor.forms",
+      "type": "script",
+      "uri": "com_gjseditor/forms.js",
+      "dependencies": ["core"],
+      "attributes": { "type": "module" }
+    }
+  ]
+}

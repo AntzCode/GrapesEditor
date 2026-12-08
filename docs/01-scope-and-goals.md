@@ -28,7 +28,7 @@
 
 ## Feature matrix
 
-Legend: **P** = prototype, **1** = v1, **2** = v2 or later, **—** = not planned.
+Legend: **P** = built in the proof of concept; **1**, **2** = designed but not built (1 sooner than 2); **—** = not planned.
 
 ### Page building
 
@@ -41,7 +41,7 @@ Legend: **P** = prototype, **1** = v1, **2** = v2 or later, **—** = not planne
 | Module block | P | Picks by module or by position. See [06](06-modules.md). |
 | Articles list (dynamic) | 1 | Rendered server-side through the com_content model. |
 | Tabs, accordion, carousel, gallery, lightbox | 1 | Behaviors loaded at render time. Tabs use the core `joomla-tab` web component where possible. |
-| Saved sections and library | 1 | `#__gjsbuilder_library` |
+| Saved sections and library | 1 | `#__gjseditor_library` |
 | Global (linked) sections | 2 | A server-rendered reference, like a module. |
 | Standalone pages with their own menu item type | 1 | A thin site view that renders an article without article chrome. See [02](02-architecture.md#page-hosting). |
 | Frontend editing | 2 | The editor plugin works on the site side too, but the UX needs work. |

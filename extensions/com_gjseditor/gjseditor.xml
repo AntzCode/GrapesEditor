@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="component" method="upgrade">
+	<name>com_gjseditor</name>
+	<version>0.2.0</version>
+	<creationDate>2026-12</creationDate>
+	<author>AntzCode</author>
+	<copyright>(C) 2026 AntzCode</copyright>
+	<license>GNU General Public License version 2 or later; see LICENSE</license>
+	<description>COM_GJSEDITOR_XML_DESCRIPTION</description>
+	<namespace path="src">AntzCode\Component\GjsEditor</namespace>
+
+	<install>
+		<sql>
+			<file driver="mysql" charset="utf8">sql/install.mysql.utf8.sql</file>
+		</sql>
+	</install>
+	<!-- Tables are dropped by script.php, unless the "Keep data on uninstall" option is on. -->
+	<scriptfile>script.php</scriptfile>
+
+	<files folder="site">
+		<folder>layouts</folder>
+		<folder>src</folder>
+		<folder>tmpl</folder>
+	</files>
+	<languages folder="site/language">
+		<language tag="en-GB">en-GB/com_gjseditor.ini</language>
+	</languages>
+	<media destination="com_gjseditor" folder="media">
+		<filename>joomla.asset.json</filename>
+		<folder>css</folder>
+		<folder>js</folder>
+	</media>
+
+	<administration>
+		<menu>COM_GJSEDITOR</menu>
+		<submenu>
+			<menu link="option=com_gjseditor&amp;view=dashboard">COM_GJSEDITOR_SUBMENU_DASHBOARD</menu>
+			<menu link="option=com_gjseditor&amp;view=forms">COM_GJSEDITOR_SUBMENU_FORMS</menu>
+			<menu link="option=com_gjseditor&amp;view=submissions">COM_GJSEDITOR_SUBMENU_SUBMISSIONS</menu>
+		</submenu>
+		<files folder="administrator">
+			<filename>access.xml</filename>
+			<filename>config.xml</filename>
+			<folder>forms</folder>
+			<folder>language</folder>
+			<folder>services</folder>
+			<folder>sql</folder>
+			<folder>src</folder>
+			<folder>tmpl</folder>
+		</files>
+		<languages folder="administrator/language">
+			<language tag="en-GB">en-GB/com_gjseditor.ini</language>
+			<language tag="en-GB">en-GB/com_gjseditor.sys.ini</language>
+		</languages>
+	</administration>
+</extension>

@@ -1,12 +1,18 @@
 <?php
 
-use AntzCode\Component\GjsBuilder\Administrator\Service\CssSanitiser;
+/**
+ * @package     GjsEditor
+ * @copyright   (C) 2026 AntzCode
+ * @license     GNU General Public License version 2 or later; see LICENSE
+ */
+
+use AntzCode\Component\GjsEditor\Administrator\Service\CssSanitiser;
 
 $uuid  = '7f3a9c2e-1111-2222-3333-444455556666';
-$scope = '.gjsbuilder-d-7f3a9c2e';
+$scope = '.gjseditor-d-7f3a9c2e';
 $s     = static fn (string $css) => CssSanitiser::sanitise($css, $uuid);
 
-check('scope class', CssSanitiser::scopeClass($uuid), 'gjsbuilder-d-7f3a9c2e');
+check('scope class', CssSanitiser::scopeClass($uuid), 'gjseditor-d-7f3a9c2e');
 check('unscoped rule gets the scope', $s('.t-abc{color:red}'), "$scope .t-abc{color:red}");
 check('already scoped rule kept', $s("$scope .t-abc{color:red}"), "$scope .t-abc{color:red}");
 check('scope itself kept', $s("$scope{padding:1rem}"), "$scope{padding:1rem}");

@@ -18,7 +18,7 @@ async function buildSimplePage(page: import('@playwright/test').Page, withReadmo
       'editor',
       `
       const added = editor.addComponents(
-        '<section class="t-section"><div class="t-container"><h2>Hello Grapes Builder</h2><div class="t-text"><p>Intro text</p></div></div></section>'
+        '<section class="t-section"><div class="t-container"><h2>Hello Grapes Editor</h2><div class="t-text"><p>Intro text</p></div></div></section>'
       );
       ${withReadmore ? `editor.addComponents({ type: 't-readmore' }); editor.addComponents('<p class="full">Full text</p>');` : ''}
       const heading = editor.getWrapper().find('h2')[0];
@@ -39,29 +39,29 @@ test('new article: saves HTML, project and scoped CSS; reloads from the project'
   expect(id).toBeGreaterThan(0);
 
   const [[introtext, fulltext]] = sql(`SELECT introtext, \`fulltext\` FROM jos_content WHERE id = ${id}`);
-  const uuid = /data-gjsbuilder-doc="([0-9a-f-]{36})"/.exec(introtext)?.[1];
+  const uuid = /data-gjseditor-doc="([0-9a-f-]{36})"/.exec(introtext)?.[1];
   expect(uuid, 'wrapper with uuid in stored text').toBeTruthy();
   expect(fulltext).toBe('');
   expect(introtext).not.toContain('<style');
   expect(introtext).not.toMatch(/ id="i/); // styling went to a class, not a generated id
 
   const [[itemId, css, hashLen]] = sql(
-    `SELECT item_id, css, LENGTH(html_hash) FROM jos_gjsbuilder_documents WHERE uuid = '${uuid}'`,
+    `SELECT item_id, css, LENGTH(html_hash) FROM jos_gjseditor_documents WHERE uuid = '${uuid}'`,
   );
   expect(Number(itemId)).toBe(id);
   expect(hashLen).toBe('64');
-  expect(css).toMatch(new RegExp(`^\\.gjsbuilder-d-${uuid!.replace(/-/g, '').slice(0, 8)} \\.t-[a-z0-9]+\\{color:rgb\\(200, 0, 0\\);?\\}`, 'm'));
+  expect(css).toMatch(new RegExp(`^\\.gjseditor-d-${uuid!.replace(/-/g, '').slice(0, 8)} \\.t-[a-z0-9]+\\{color:rgb\\(200, 0, 0\\);?\\}`, 'm'));
 
   // After saving, the edit form is shown again: the editor must load the stored project (no drift notice).
   await waitForBuilder(page);
-  await expect(page.locator('.gjsbuilder-editor__notice')).toHaveCount(0);
+  await expect(page.locator('.gjseditor-editor__notice')).toHaveCount(0);
   const reloaded = await withEditor(page, (editor) => editor.getWrapper().find('h2')[0]?.getEl()?.textContent);
-  expect(reloaded).toBe('Hello Grapes Builder');
+  expect(reloaded).toBe('Hello Grapes Editor');
 
   // Site: the article shows with its scoped CSS.
   await page.goto(`/index.php?option=com_content&view=article&id=${id}`);
-  const heading = page.locator(`.gjsbuilder-doc h2`);
-  await expect(heading).toHaveText('Hello Grapes Builder');
+  const heading = page.locator(`.gjseditor-doc h2`);
+  await expect(heading).toHaveText('Hello Grapes Editor');
   await expect(heading).toHaveCSS('color', 'rgb(200, 0, 0)');
 });
 
@@ -72,12 +72,12 @@ test('read more: intro and full text each get a complete wrapper', async ({ page
 
   const id = articleIdFromUrl(page);
   const [[introtext, fulltext]] = sql(`SELECT introtext, \`fulltext\` FROM jos_content WHERE id = ${id}`);
-  expect(introtext).toMatch(/^<div class="gjsbuilder-doc [^"]+" data-gjsbuilder-doc="[^"]+" data-gjsbuilder-part="intro">.*<\/div>$/s);
-  expect(fulltext).toMatch(/^<div class="gjsbuilder-doc [^"]+" data-gjsbuilder-doc="[^"]+" data-gjsbuilder-part="full"><p class="full">Full text<\/p><\/div>$/s);
+  expect(introtext).toMatch(/^<div class="gjseditor-doc [^"]+" data-gjseditor-doc="[^"]+" data-gjseditor-part="intro">.*<\/div>$/s);
+  expect(fulltext).toMatch(/^<div class="gjseditor-doc [^"]+" data-gjseditor-doc="[^"]+" data-gjseditor-part="full"><p class="full">Full text<\/p><\/div>$/s);
 
   // The editor reloads it as one document with the read more in place.
   await waitForBuilder(page);
-  await expect(page.locator('.gjsbuilder-editor__notice')).toHaveCount(0);
+  await expect(page.locator('.gjseditor-editor__notice')).toHaveCount(0);
   const types = await withEditor(page, (editor) => editor.getWrapper().components().map((c: any) => c.get('type')));
   expect(types).toContain('t-readmore');
 });
@@ -88,7 +88,7 @@ test('save as copy: the copy forks its own document on its next save', async ({ 
   await save(page);
   const sourceId = articleIdFromUrl(page);
   const [[sourceText]] = sql(`SELECT introtext FROM jos_content WHERE id = ${sourceId}`);
-  const sourceUuid = /data-gjsbuilder-doc="([0-9a-f-]{36})"/.exec(sourceText)![1];
+  const sourceUuid = /data-gjseditor-doc="([0-9a-f-]{36})"/.exec(sourceText)![1];
 
   await waitForBuilder(page);
   await page.fill('#jform_title', `S1 copy ${run}`);
@@ -98,11 +98,11 @@ test('save as copy: the copy forks its own document on its next save', async ({ 
   const copyId = articleIdFromUrl(page);
   expect(copyId).not.toBe(sourceId);
   const [[copyText]] = sql(`SELECT introtext FROM jos_content WHERE id = ${copyId}`);
-  const copyUuid = /data-gjsbuilder-doc="([0-9a-f-]{36})"/.exec(copyText)![1];
+  const copyUuid = /data-gjseditor-doc="([0-9a-f-]{36})"/.exec(copyText)![1];
   expect(copyUuid, 'save as copy posts a fresh document').not.toBe(sourceUuid);
 
   // The source document still belongs to the source article.
-  const [[owner]] = sql(`SELECT item_id FROM jos_gjsbuilder_documents WHERE uuid = '${sourceUuid}'`);
+  const [[owner]] = sql(`SELECT item_id FROM jos_gjseditor_documents WHERE uuid = '${sourceUuid}'`);
   expect(Number(owner)).toBe(sourceId);
 });
 
@@ -116,7 +116,7 @@ test('drift: content changed outside the builder is rebuilt from HTML with a not
   await page.goto(`/administrator/index.php?option=com_content&task=article.edit&id=${id}`);
   await waitForBuilder(page);
 
-  await expect(page.locator('.gjsbuilder-editor__notice')).toBeVisible();
+  await expect(page.locator('.gjseditor-editor__notice')).toBeVisible();
   const text = await withEditor(page, (editor) => editor.getHtml());
   expect(text).toContain('Edited elsewhere');
   // The old styles are carried over, unscoped, so the heading keeps its colour.
@@ -138,7 +138,7 @@ test('failed server validation: the reloaded form keeps the builder project', as
 
   await expect(page.locator('joomla-alert[type="danger"], .alert-danger').first()).toBeVisible();
   await waitForBuilder(page);
-  await expect(page.locator('.gjsbuilder-editor__notice')).toHaveCount(0);
+  await expect(page.locator('.gjseditor-editor__notice')).toHaveCount(0);
   const after = await withEditor(page, (editor) => JSON.stringify(editor.getProjectData().styles));
   expect(after).toBe(before);
 });
@@ -162,8 +162,8 @@ test('version restore: old text finds its matching revision, so no drift', async
   sql(`UPDATE jos_content SET introtext = ${JSON.stringify(v1)} WHERE id = ${id}`);
   await page.goto(`/administrator/index.php?option=com_content&task=article.edit&id=${id}`);
   await waitForBuilder(page);
-  await expect(page.locator('.gjsbuilder-editor__notice')).toHaveCount(0);
-  expect(await withEditor(page, (editor) => editor.getWrapper().find('h2')[0].getEl().textContent)).toBe('Hello Grapes Builder');
+  await expect(page.locator('.gjseditor-editor__notice')).toHaveCount(0);
+  expect(await withEditor(page, (editor) => editor.getWrapper().find('h2')[0].getEl().textContent)).toBe('Hello Grapes Editor');
 });
 
 test('blog view: two documents on one page each get their own scoped CSS', async ({ page }) => {
@@ -185,36 +185,36 @@ test('blog view: two documents on one page each get their own scoped CSS', async
   sql(`INSERT IGNORE INTO jos_content_frontpage (content_id, ordering) VALUES (${ids[0]}, 0), (${ids[1]}, 0)`);
 
   await page.goto('/index.php?option=com_content&view=featured');
-  await expect(page.locator('.gjsbuilder-doc h2', { hasText: `Blog rgb(200, 0, 0) ${run}` })).toHaveCSS('color', 'rgb(200, 0, 0)');
-  await expect(page.locator('.gjsbuilder-doc h2', { hasText: `Blog rgb(0, 120, 0) ${run}` })).toHaveCSS('color', 'rgb(0, 120, 0)');
+  await expect(page.locator('.gjseditor-doc h2', { hasText: `Blog rgb(200, 0, 0) ${run}` })).toHaveCSS('color', 'rgb(200, 0, 0)');
+  await expect(page.locator('.gjseditor-doc h2', { hasText: `Blog rgb(0, 120, 0) ${run}` })).toHaveCSS('color', 'rgb(0, 120, 0)');
 });
 
 test('fullscreen: the builder saves with its own button and comes back fullscreen', async ({ page }) => {
   await newArticle(page, `S1 fullscreen ${run}`);
-  await page.locator('gjsbuilder-editor').evaluate((el: any) => el.toggleFullscreen());
+  await page.locator('gjseditor-editor').evaluate((el: any) => el.toggleFullscreen());
   await buildSimplePage(page);
-  await Promise.all([page.waitForNavigation(), page.locator('.gjs-pn-gjsbuilder-actions .gjsbuilder-action', { hasText: /^Save$/ }).click()]);
+  await Promise.all([page.waitForNavigation(), page.locator('.gjs-pn-gjseditor-actions .gjseditor-action', { hasText: /^Save$/ }).click()]);
   expect(articleIdFromUrl(page)).toBeGreaterThan(0);
   await waitForBuilder(page);
-  await expect(page.locator('gjsbuilder-editor')).toHaveClass(/gjsbuilder-editor--fullscreen/);
-  await page.locator('gjsbuilder-editor').evaluate((el: any) => el.toggleFullscreen());
+  await expect(page.locator('gjseditor-editor')).toHaveClass(/gjseditor-editor--fullscreen/);
+  await page.locator('gjseditor-editor').evaluate((el: any) => el.toggleFullscreen());
 });
 
 test('fullscreen: an invalid form leaves fullscreen; Save & Close does not carry it to the next article', async ({ page }) => {
   await newArticle(page, `S1 fs-invalid ${run}`);
   await page.locator('#jform_title').fill('');
-  await page.locator('gjsbuilder-editor').evaluate((el: any) => el.toggleFullscreen());
-  await page.locator('.gjs-pn-gjsbuilder-actions .gjsbuilder-action', { hasText: /^Save$/ }).click();
-  await expect(page.locator('gjsbuilder-editor')).not.toHaveClass(/gjsbuilder-editor--fullscreen/);
+  await page.locator('gjseditor-editor').evaluate((el: any) => el.toggleFullscreen());
+  await page.locator('.gjs-pn-gjseditor-actions .gjseditor-action', { hasText: /^Save$/ }).click();
+  await expect(page.locator('gjseditor-editor')).not.toHaveClass(/gjseditor-editor--fullscreen/);
   await expect(page.locator('#jform_title')).toHaveClass(/invalid/);
 
   await page.locator('#jform_title').fill(`S1 fs-close ${run}`);
-  await page.locator('gjsbuilder-editor').evaluate((el: any) => el.toggleFullscreen());
+  await page.locator('gjseditor-editor').evaluate((el: any) => el.toggleFullscreen());
   await buildSimplePage(page);
-  await Promise.all([page.waitForURL(/view=articles/), page.locator('.gjs-pn-gjsbuilder-actions .gjsbuilder-action', { hasText: 'Save & Close' }).click()]);
+  await Promise.all([page.waitForURL(/view=articles/), page.locator('.gjs-pn-gjseditor-actions .gjseditor-action', { hasText: 'Save & Close' }).click()]);
 
   await newArticle(page, `S1 fs-next ${run}`);
-  await expect(page.locator('gjsbuilder-editor')).not.toHaveClass(/gjsbuilder-editor--fullscreen/);
+  await expect(page.locator('gjseditor-editor')).not.toHaveClass(/gjseditor-editor--fullscreen/);
 });
 
 test('outside fullscreen the canvas and panels are visible and usable', async ({ page }) => {

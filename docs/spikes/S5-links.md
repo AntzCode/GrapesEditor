@@ -14,7 +14,7 @@ The **child side** of Joomla's modal contract is confirmed. `media/system/js/mod
 | Articles | `com_content&view=articles&layout=modal&tmpl=component` | `RouteHelper::getArticleRoute()`: `index.php?option=com_content&view=article&id=N&catid=C` |
 
 - The builder opens these modals in its own `<dialog>` and listens for same-origin messages. It does not use JoomlaDialog.
-- The posted `uri` is stored as the `href`. `data-gjsbuilder-link="menu:N"` and `data-gjsbuilder-link-title` let the trait show "Menu item: Home".
+- The posted `uri` is stored as the `href`. `data-gjseditor-link="menu:N"` and `data-gjseditor-link-title` let the trait show "Menu item: Home".
 - On the site, `plg_system_sef` routes both links. An article without a menu item gets core's `/component/content/article/<alias>?catid=N`.
 - Hand-typed URLs pass a scheme allow-list (http/https, mailto, tel, sms, relative, anchors). `javascript:` and `data:` are rejected.
 - New-tab links get `rel="noopener"`.

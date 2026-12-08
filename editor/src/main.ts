@@ -1,8 +1,8 @@
 import 'grapesjs/dist/css/grapes.min.css';
-import './gjsbuilder-editor.css';
+import './gjseditor-editor.css';
 import type { Component, Editor } from 'grapesjs';
 import { JoomlaEditor, JoomlaEditorDecorator } from 'editor-api';
-import { createEditor, exportCss, exportHtml, loadContent, unwrapHtml, type GjsBuilderOptions } from './editor';
+import { createEditor, exportCss, exportHtml, loadContent, unwrapHtml, type GjsEditorOptions } from './editor';
 import { newUuid, READMORE_PATTERN } from './document';
 import { JoomlaApi, type ModulesData } from './joomla-api';
 import { addModuleBlocks, registerModuleTypes } from './modules';
@@ -14,15 +14,15 @@ import { registerCodeBlock } from './code';
 const SYNC_DELAY = 250;
 
 /**
- * <gjsbuilder-editor>: mounts GrapesJS for one editor field and keeps the form fields in step with it.
- * Markup comes from GjsBuilderEditorProvider::display().
+ * <gjseditor-editor>: mounts GrapesJS for one editor field and keeps the form fields in step with it.
+ * Markup comes from GjsEditorEditorProvider::display().
  */
-class GjsBuilderEditorElement extends HTMLElement {
+class GjsEditorEditorElement extends HTMLElement {
   editor?: Editor;
   textarea!: HTMLTextAreaElement;
   uuid = '';
   private timer = 0;
-  private decorator?: GjsBuilderDecorator;
+  private decorator?: GjsEditorDecorator;
 
   connectedCallback(): void {
     if (this.editor) {
@@ -30,10 +30,10 @@ class GjsBuilderEditorElement extends HTMLElement {
     }
 
     const id = this.dataset.editorId ?? '';
-    const all = Joomla.getOptions<Record<string, GjsBuilderOptions>>('plg_editors_gjsbuilder', {});
+    const all = Joomla.getOptions<Record<string, GjsEditorOptions>>('plg_editors_gjseditor', {});
     const opts = all[id];
     const textarea = this.querySelector('textarea');
-    const mount = this.querySelector<HTMLElement>('.gjsbuilder-editor__mount');
+    const mount = this.querySelector<HTMLElement>('.gjseditor-editor__mount');
 
     if (!opts || !textarea || !mount) {
       return;
@@ -48,18 +48,20 @@ class GjsBuilderEditorElement extends HTMLElement {
     }
 
     this.uuid = !opts.uuid || opts.fork ? newUuid() : opts.uuid;
+    // Read now: the editor's buttons work before onReady finishes, and a toggle made meanwhile must not be undone.
+    const restoreFullscreen = sessionStorage.getItem(this.fullscreenKey()) === '1';
     const api = new JoomlaApi(opts);
     const formMode = opts.mode === 'form';
     const modules: Promise<ModulesData> = formMode
       ? Promise.resolve({ modules: [], positions: [], chromes: ['none'] })
       : api.modules().catch((e) => {
-          console.warn('[gjsbuilder] module list unavailable:', e);
+          console.warn('[gjseditor] module list unavailable:', e);
           return { modules: [], positions: [], chromes: ['none'] };
         });
     const forms = formMode
       ? Promise.resolve([])
       : api.forms().catch((e) => {
-          console.warn('[gjsbuilder] form list unavailable:', e);
+          console.warn('[gjseditor] form list unavailable:', e);
           return [];
         });
 
@@ -67,11 +69,11 @@ class GjsBuilderEditorElement extends HTMLElement {
     registerLinks(this.editor, opts.token);
     registerMedia(this.editor, opts);
     registerCodeBlock(this.editor, opts.canCode);
-    this.editor.Commands.add('gjsbuilder:fullscreen', () => this.toggleFullscreen());
+    this.editor.Commands.add('gjseditor:fullscreen', () => this.toggleFullscreen());
     // Fullscreen hides Joomla's toolbar, so the builder offers Save and Save & Close itself. They press
     // the real toolbar buttons, keeping Joomla's validation and task names.
-    this.editor.Commands.add('gjsbuilder:save', () => this.pressToolbar('.apply'));
-    this.editor.Commands.add('gjsbuilder:save-close', () => this.pressToolbar('.save'));
+    this.editor.Commands.add('gjseditor:save', () => this.pressToolbar('.apply'));
+    this.editor.Commands.add('gjseditor:save-close', () => this.pressToolbar('.save'));
 
     this.editor.onReady(async () => {
       // Module types must exist before the content is parsed, so placeholders become module components.
@@ -91,21 +93,21 @@ class GjsBuilderEditorElement extends HTMLElement {
       this.editor!.UndoManager.clear();
 
       if (opts.drift && !stash) {
-        this.notice(Joomla.Text._('PLG_EDITORS_GJSBUILDER_DRIFT_NOTICE'));
+        this.notice(Joomla.Text._('PLG_EDITORS_GJSEDITOR_DRIFT_NOTICE'));
       }
 
       this.sync();
       // Back in fullscreen after a save reload, unless Joomla reported a problem: its messages are
       // shown above the form, which fullscreen would cover.
       const problem = document.querySelector('#system-message-container joomla-alert:not([type="success"]):not([type="info"])');
-      if (sessionStorage.getItem(this.fullscreenKey()) === '1' && !problem) {
+      if (restoreFullscreen && !problem && !this.classList.contains('gjseditor-editor--fullscreen')) {
         this.toggleFullscreen();
       }
       this.editor!.on('update', () => this.scheduleSync());
       this.editor!.on('component:selected', () => JoomlaEditor.setActive(id));
     });
 
-    this.decorator = new GjsBuilderDecorator(this, 'gjsbuilder', id);
+    this.decorator = new GjsEditorDecorator(this, 'gjseditor', id);
     JoomlaEditor.register(this.decorator);
 
     // The builder's panels live inside Joomla's edit form: Enter in a panel input (trait, style, asset
@@ -164,19 +166,19 @@ class GjsBuilderEditorElement extends HTMLElement {
     // document for it yet: the stash lets the editor pick up where it was (docs/03, "New items").
     if (html) {
       try {
-        sessionStorage.setItem(`gjsbuilder:${this.uuid}`, JSON.stringify({ html, project }));
+        sessionStorage.setItem(`gjseditor:${this.uuid}`, JSON.stringify({ html, project }));
       } catch {
         // Storage full or disabled: the HTML fallback still works.
       }
     }
   }
 
-  private readStash(opts: GjsBuilderOptions, html: string): { project: Record<string, unknown> } | null {
+  private readStash(opts: GjsEditorOptions, html: string): { project: Record<string, unknown> } | null {
     if (opts.project || !opts.uuid) {
       return null;
     }
     try {
-      const raw = sessionStorage.getItem(`gjsbuilder:${opts.uuid}`);
+      const raw = sessionStorage.getItem(`gjseditor:${opts.uuid}`);
       const stash = raw ? JSON.parse(raw) : null;
       return stash && stash.html === html ? { project: JSON.parse(stash.project) } : null;
     } catch {
@@ -185,15 +187,15 @@ class GjsBuilderEditorElement extends HTMLElement {
   }
 
   private setHidden(name: string, value: string): void {
-    const input = this.querySelector<HTMLInputElement>(`input[data-gjsbuilder="${name}"]`);
+    const input = this.querySelector<HTMLInputElement>(`input[data-gjseditor="${name}"]`);
     if (input) {
       input.value = value;
     }
   }
 
   toggleFullscreen(): void {
-    const on = this.classList.toggle('gjsbuilder-editor--fullscreen');
-    document.documentElement.classList.toggle('gjsbuilder-noscroll', on);
+    const on = this.classList.toggle('gjseditor-editor--fullscreen');
+    document.documentElement.classList.toggle('gjseditor-noscroll', on);
     // Saving reloads the page; come back in the same mode.
     sessionStorage.setItem(this.fullscreenKey(), on ? '1' : '0');
     this.editor?.refresh();
@@ -201,7 +203,7 @@ class GjsBuilderEditorElement extends HTMLElement {
 
   /** Per document, so one article's fullscreen mode doesn't carry over to the next one opened. */
   private fullscreenKey(): string {
-    return `gjsbuilder:fullscreen:${this.uuid}`;
+    return `gjseditor:fullscreen:${this.uuid}`;
   }
 
   private pressToolbar(taskSuffix: string): void {
@@ -222,7 +224,7 @@ class GjsBuilderEditorElement extends HTMLElement {
 
   notice(message: string): void {
     const el = document.createElement('div');
-    el.className = 'alert alert-warning gjsbuilder-editor__notice';
+    el.className = 'alert alert-warning gjseditor-editor__notice';
     el.setAttribute('role', 'status');
     el.textContent = message;
     this.prepend(el);
@@ -276,18 +278,18 @@ class GjsBuilderEditorElement extends HTMLElement {
 export function moduleShortcode(text: string): Record<string, unknown> | null {
   let m = /^\{loadmoduleid\s+(\d+)\s*\}$/.exec(text);
   if (m) {
-    return { type: 'gjsbuilder-module', attributes: { 'data-gjsbuilder-module': m[1], 'data-gjsbuilder-chrome': 'none', 'data-gjsbuilder-showtitle': 'inherit' } };
+    return { type: 'gjseditor-module', attributes: { 'data-gjseditor-module': m[1], 'data-gjseditor-chrome': 'none', 'data-gjseditor-showtitle': 'inherit' } };
   }
   m = /^\{loadposition\s+([\w-]+)\s*(?:,\s*([\w-]+))?\s*\}$/.exec(text);
   if (m) {
-    return { type: 'gjsbuilder-position', attributes: { 'data-gjsbuilder-position': m[1], 'data-gjsbuilder-chrome': m[2] || 'none' } };
+    return { type: 'gjseditor-position', attributes: { 'data-gjseditor-position': m[1], 'data-gjseditor-chrome': m[2] || 'none' } };
   }
   return null;
 }
 
-class GjsBuilderDecorator extends JoomlaEditorDecorator {
-  private get host(): GjsBuilderEditorElement {
-    return this.instance as GjsBuilderEditorElement;
+class GjsEditorDecorator extends JoomlaEditorDecorator {
+  private get host(): GjsEditorEditorElement {
+    return this.instance as GjsEditorEditorElement;
   }
 
   getValue(): string {
@@ -318,6 +320,6 @@ class GjsBuilderDecorator extends JoomlaEditorDecorator {
   }
 }
 
-if (!customElements.get('gjsbuilder-editor')) {
-  customElements.define('gjsbuilder-editor', GjsBuilderEditorElement);
+if (!customElements.get('gjseditor-editor')) {
+  customElements.define('gjseditor-editor', GjsEditorEditorElement);
 }
